@@ -17,6 +17,38 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // ADR-001: app → services → core → data. `src/lib` es el core: no mira
+    // hacia arriba (app/components) ni conoce el framework (next).
+    files: ["src/lib/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "next",
+                "next/*",
+                "@/app",
+                "@/app/*",
+                "@/app/**",
+                "@/components",
+                "@/components/*",
+                "@/components/**",
+                "**/app/*",
+                "**/app/**",
+                "**/components/*",
+                "**/components/**",
+              ],
+              message:
+                "Capa core (src/lib) no puede importar app, components ni next. Invierte la dependencia o sube el modulo de capa (ADR-001).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     ".next/**",
     "out/**",
