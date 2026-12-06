@@ -10,9 +10,14 @@ describe("Home", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   });
 
-  it("does not render a broken-link or error placeholder", () => {
+  it("renders the shadcn card and button primitives", () => {
     const { container } = render(<Home />);
 
-    expect(container.textContent).not.toMatch(/error|undefined|null/i);
+    expect(container.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
+    expect(screen.getByRole("link", { name: /ver repositorio/i })).toHaveAttribute(
+      "href",
+      "https://github.com/NachoLedesma33/devpulse",
+    );
+    expect(screen.getByRole("button", { name: /dashboard en f4/i })).toBeDisabled();
   });
 });
