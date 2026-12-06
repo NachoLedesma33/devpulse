@@ -179,3 +179,4 @@ Supuesto de 0,5 min por corrida: **a medir**, no asumido. Si una corrida tarda 1
 | Sin multi-usuario                  | Un solo usuario real                               | Si el producto se publica             |
 | Sin búsqueda full-text avanzada    | SQLite `LIKE` + índices alcanza hasta ~50k filas   | Si el feed supera ese volumen         |
 | Backups: export periódico, no PITR | Turso gratuito no garantiza PITR                   | Si el dato se vuelve irrecuperable    |
+| CSP con `unsafe-inline`            | Next inyecta scripts inline sin nonce              | F10, con middleware + nonce           |
