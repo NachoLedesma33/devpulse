@@ -17,7 +17,6 @@ env:
 
 jobs:
   quality:
-    name: Calidad
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,7 +39,6 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: E2E
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
