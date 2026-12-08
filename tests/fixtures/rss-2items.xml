@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>OpenCode Changelog</title>
+    <link>https://opencode.ai/changelog</link>
+    <description>Cambios de OpenCode</description>
+    <item>
+      <title>v2.4.5</title>
+      <link>https://github.com/anomalyco/opencode/releases/tag/v2.4.5</link>
+      <guid isPermaLink="false">opencode-v2.4.5</guid>
+      <pubDate>Fri, 04 Dec 2026 20:55:08 -0300</pubDate>
+      <description><![CDATA[MCP servers survive dropped connections & more.]]></description>
+    </item>
+    <item>
+      <title>v2.4.4</title>
+      <link>https://github.com/anomalyco/opencode/releases/tag/v2.4.4</link>
+      <guid isPermaLink="false">opencode-v2.4.4</guid>
+      <pubDate>Thu, 03 Dec 2026 00:37:51 +0000</pubDate>
+      <description><![CDATA[Custom model responses in HTTP hooks.]]></description>
+    </item>
+  </channel>
+</rss>
