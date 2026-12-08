@@ -4,14 +4,14 @@ import type { ReactNode } from "react";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 
 const NAV = [
-  { href: "/feed", label: "Feed" },
-  { href: "/models", label: "Modelos" },
-  { href: "/releases", label: "Releases" },
-  { href: "/promotions", label: "Promociones" },
-  { href: "/history", label: "Historial" },
-  { href: "/analytics", label: "Analítica" },
-  { href: "/sources", label: "Fuentes" },
-  { href: "/settings", label: "Ajustes" },
+  { href: "/feed", label: "Feed", ready: true },
+  { href: "/models", label: "Modelos", ready: false },
+  { href: "/releases", label: "Releases", ready: false },
+  { href: "/promotions", label: "Promociones", ready: false },
+  { href: "/history", label: "Historial", ready: false },
+  { href: "/analytics", label: "Analítica", ready: true },
+  { href: "/sources", label: "Fuentes", ready: false },
+  { href: "/settings", label: "Ajustes", ready: false },
 ] as const;
 
 /**
@@ -39,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-ring block rounded-md px-3 py-1.5 text-sm transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:outline-none"
                   href={item.href}
+                  prefetch={item.ready}
                 >
                   {item.label}
                 </Link>
