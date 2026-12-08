@@ -11,6 +11,7 @@ const VIEWS = [
   { name: "feed", path: "/feed" },
   { name: "detalle", path: "/feed/00000000-0000-0000-0000-000000000000" },
   { name: "analitica", path: "/analytics" },
+  { name: "modelos", path: "/models" },
 ];
 
 async function blockingViolations(page: Page): Promise<string[]> {
