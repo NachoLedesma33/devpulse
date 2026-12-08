@@ -11,6 +11,11 @@ import {
 const adapter = (id: string, kind: SourceAdapter["kind"]): SourceAdapter => ({
   id,
   kind,
+  validate: async () => true,
+  fetch: async () => [],
+  normalize: async () => {
+    throw new Error("normalize no usado en este test");
+  },
 });
 
 describe("AdapterRegistry (F1-06)", () => {

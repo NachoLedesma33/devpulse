@@ -1,13 +1,9 @@
 import type { SourceKind } from "@/lib/db/schema";
 
-/**
- * Contrato mínimo de adaptador (se amplía en F2 con validate/fetch/normalize).
- * El registro se indexa por `kind`.
- */
-export interface SourceAdapter {
-  readonly id: string;
-  readonly kind: SourceKind;
-}
+import type { SourceAdapter } from "./types";
+
+/** El contrato completo vive en `./types` (SDD §5.1); el registro lo indexa por `kind`. */
+export type { SourceAdapter } from "./types";
 
 /** Se lanza al registrar dos adaptadores para el mismo `kind`. */
 export class DuplicateAdapterError extends Error {
