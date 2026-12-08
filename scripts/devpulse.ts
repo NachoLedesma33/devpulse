@@ -10,12 +10,14 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { detectAndPersistChanges } from "@/lib/changes/flow";
 import { GithubReleaseAdapter } from "@/lib/collectors/adapters/github-release";
 import { HtmlAdapter, type HtmlSelectors } from "@/lib/collectors/adapters/html";
+import { ModelCatalogAdapter } from "@/lib/collectors/adapters/model-catalog";
 import { RssAdapter } from "@/lib/collectors/adapters/rss";
 import { runCollection } from "@/lib/collectors/collect";
 import { fetchUrl } from "@/lib/collectors/http";
 import type { FetchContext, SourceAdapter } from "@/lib/collectors/types";
 import * as schema from "@/lib/db/schema";
 import { seedCatalog } from "@/lib/db/seed";
+import { projectModels } from "@/lib/models/projection";
 
 /**
  * Herramientas de operación del gate F2 (no forman parte del runtime de Next):
@@ -83,6 +85,13 @@ function adapterFor(source: SourceRow): SourceAdapter {
         selectors: config.selectors as HtmlSelectors,
         ...(entityType ? { entityType } : {}),
       });
+    case "model_catalog":
+      return new ModelCatalogAdapter({
+        id: source.id,
+        kind: "model_catalog",
+        url: source.url,
+        ...(entityType ? { entityType } : {}),
+      });
     default:
       throw new Error(`Sin adaptador para kind "${source.kind}" (${source.id})`);
   }
@@ -128,6 +137,15 @@ async function collect(db: Db): Promise<number> {
     console.log(
       `${source.id.padEnd(20)} ${flag.padEnd(12)} items=${result.itemsFetched} snaps=${result.snapshotsInserted} skipped=${result.skipped}`,
     );
+
+    if (source.kind === "model_catalog") {
+      const entityType =
+        typeof configRecord(source).entityType === "string"
+          ? String(configRecord(source).entityType)
+          : "model";
+      const { projected } = await projectModels(db, { platformId: source.platformId, entityType });
+      console.log(`  ${source.id}: models proyectados=${projected}`);
+    }
   }
 
   console.log(`\nslot=${slotKey} fuentes=${enabled.length} errores=${errors}`);
@@ -142,6 +160,7 @@ async function inspect(db: Db): Promise<void> {
   const [sn] = await db.select({ n: count() }).from(schema.snapshots);
   const [r] = await db.select({ n: count() }).from(schema.runs);
   const [ch] = await db.select({ n: count() }).from(schema.changes);
+  const [m] = await db.select({ n: count() }).from(schema.models);
   const counts = {
     platforms: p?.n ?? 0,
     sources: s?.n ?? 0,
@@ -149,6 +168,7 @@ async function inspect(db: Db): Promise<void> {
     snapshots: sn?.n ?? 0,
     runs: r?.n ?? 0,
     changes: ch?.n ?? 0,
+    models: m?.n ?? 0,
   };
   console.log("Conteos:", counts);
 

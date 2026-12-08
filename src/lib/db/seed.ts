@@ -80,13 +80,13 @@ export const SOURCE_SEEDS: NewSource[] = [
     enabled: true,
   },
   {
-    // Gate OK (JSON `data[].pricing`); adaptador `model_catalog` aún pendiente (F2-06 fuente).
+    // F5-01: adaptador `model_catalog` con precios por millón y contexto.
     id: "openrouter-models",
     platformId: "openrouter",
     kind: "model_catalog",
     url: "https://openrouter.ai/api/v1/models",
     intervalMinutes: 30,
-    enabled: false,
+    enabled: true,
   },
 ];
 
