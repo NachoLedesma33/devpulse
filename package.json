@@ -20,6 +20,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
+    "collect": "tsx scripts/devpulse.ts collect",
+    "db:inspect": "tsx scripts/devpulse.ts inspect",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build"
   },
   "dependencies": {
@@ -57,6 +59,7 @@
     "jsdom": "^31.0.1",
     "prettier": "^3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }
