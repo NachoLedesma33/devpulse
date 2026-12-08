@@ -1,0 +1,20 @@
+[
+  {
+    "tag_name": "v2.4.5",
+    "name": "v2.4.5",
+    "body": "### Highlights\n\n- **MCP Servers Survive Dropped Connections**: When an MCP server drops, its tools stay available and reconnect on the next call, and new sessions start with each server\u0027s saved tool list instead of waiting for it to connect. ([#67926](https://github.com/anomalyco/opencode/pull/67926), [#67899](https://github.com/anomalyco/opencode/pull/67899))\n- **New Question UI in Desktop**: Answer an agent\u0027s questions with a click, a number key or by typing your own answer, with Markdown in the question and answers checked before they\u0027re sent. Turn it off in Settings \u003e Experimental. ([#68047](https://github.com/anomalyco/opencode/pull/68047))\n- **Run an Automation Now**: Click Run now next to Pause on an active timer automation in Desktop to run it right away. It counts as a normal run, and its schedule doesn\u0027t move. ([#68034](https://github.com/anomalyco/opencode/pull/68034))\n",
+    "published_at": "2026-12-04T23:55:08Z",
+    "html_url": "https://github.com/anomalyco/opencode/releases/tag/v2.4.5",
+    "prerelease": false,
+    "draft": false
+  },
+  {
+    "tag_name": "v2.4.4",
+    "name": "v2.4.4",
+    "body": "### Highlights\n\n- **Custom Model Responses in HTTP Hooks**: Plugins using the `session.http.request` hook can now set `event.response` to answer model HTTP requests directly, making custom gateways, mocks, and request interception straightforward. ([#67635](https://github.com/anomalyco/opencode/pull/67635))\n- **Pop-Out Settings and Swatch Theme Picker**: Pop Settings into its own window with live cross-window sync, and browse themes in a searchable popover with 5-color swatches and live preview. ([#67759](https://github.com/anomalyco/opencode/pull/67759), [#67752](https://github.com/anomalyco/opencode/pull/67752))\n- **Jump to Sessions by ID and Deep Links**: Paste a session ID into the Command Palette in Desktop or TUI to jump straight to any session across servers, or open sessions directly via `opencode://session/\u003cid\u003e` deep links. ([#67779](https://github.com/anomalyco/opencode/pull/67779), [#64180](https://github.com/anomalyco/opencode/pull/64180))\n### Core",
+    "published_at": "2026-12-03T00:37:51Z",
+    "html_url": "https://github.com/anomalyco/opencode/releases/tag/v2.4.4",
+    "prerelease": false,
+    "draft": false
+  }
+]
