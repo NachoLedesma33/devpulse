@@ -29,6 +29,8 @@ export interface PersistResult {
   entitiesCreated: number;
   entitiesUpdated: number;
   snapshotsInserted: number;
+  /** IDs de entidad tocados (para detección de cambios posterior). */
+  entityIds: string[];
 }
 
 export async function persistDocuments(params: PersistParams): Promise<PersistResult> {
@@ -39,6 +41,7 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
     let entitiesCreated = 0;
     let entitiesUpdated = 0;
     let snapshotsInserted = 0;
+    const entityIds: string[] = [];
 
     for (const doc of docs) {
       const [existing] = await tx
@@ -78,6 +81,8 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
         entitiesUpdated += 1;
       }
 
+      entityIds.push(entityId);
+
       const [lastSnapshot] = await tx
         .select({ contentHash: snapshots.contentHash })
         .from(snapshots)
@@ -103,6 +108,7 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
       entitiesCreated,
       entitiesUpdated,
       snapshotsInserted,
+      entityIds,
     };
   });
 }

@@ -21,6 +21,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "collect": "tsx scripts/devpulse.ts collect",
+    "detect": "tsx scripts/devpulse.ts detect",
     "db:inspect": "tsx scripts/devpulse.ts inspect",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build"
   },

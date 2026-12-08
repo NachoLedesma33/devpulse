@@ -7,6 +7,7 @@ import { count, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 
+import { detectAndPersistChanges } from "@/lib/changes/flow";
 import { GithubReleaseAdapter } from "@/lib/collectors/adapters/github-release";
 import { HtmlAdapter, type HtmlSelectors } from "@/lib/collectors/adapters/html";
 import { RssAdapter } from "@/lib/collectors/adapters/rss";
@@ -140,12 +141,14 @@ async function inspect(db: Db): Promise<void> {
   const [e] = await db.select({ n: count() }).from(schema.entities);
   const [sn] = await db.select({ n: count() }).from(schema.snapshots);
   const [r] = await db.select({ n: count() }).from(schema.runs);
+  const [ch] = await db.select({ n: count() }).from(schema.changes);
   const counts = {
     platforms: p?.n ?? 0,
     sources: s?.n ?? 0,
     entities: e?.n ?? 0,
     snapshots: sn?.n ?? 0,
     runs: r?.n ?? 0,
+    changes: ch?.n ?? 0,
   };
   console.log("Conteos:", counts);
 
@@ -162,15 +165,29 @@ async function inspect(db: Db): Promise<void> {
   }
 }
 
+async function detect(db: Db): Promise<void> {
+  const entities = await db.select({ id: schema.entities.id }).from(schema.entities);
+  let inserted = 0;
+  let skipped = 0;
+  for (const entity of entities) {
+    const result = await detectAndPersistChanges({ db, entityId: entity.id });
+    inserted += result.inserted;
+    skipped += result.skipped;
+  }
+  console.log(`entidades=${entities.length} cambios_nuevos=${inserted} sin_cambio=${skipped}`);
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2];
   const { db } = await openDb();
   if (command === "collect") {
     process.exitCode = (await collect(db)) > 0 ? 1 : 0;
+  } else if (command === "detect") {
+    await detect(db);
   } else if (command === "inspect") {
     await inspect(db);
   } else {
-    console.error("Uso: devpulse.ts <collect|inspect> [flags]");
+    console.error("Uso: devpulse.ts <collect|detect|inspect> [flags]");
     process.exitCode = 1;
   }
 }
