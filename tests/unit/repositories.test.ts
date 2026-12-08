@@ -1,0 +1,158 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { migrate } from "drizzle-orm/libsql/migrator";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { createDb, type Db } from "@/lib/db/client";
+import {
+  changes,
+  entities,
+  models,
+  platforms,
+  releases,
+  snapshots,
+  sources,
+} from "@/lib/db/schema";
+import {
+  getChange,
+  getEntityByKey,
+  getModel,
+  listModels,
+  listRecentChanges,
+  listReleases,
+} from "@/lib/db/repositories";
+
+const dir = mkdtempSync(join(tmpdir(), "devpulse-repos-"));
+const url = `file:${join(dir, "test.db")}`;
+
+const t = (day: number) => new Date(`2026-12-${String(day).padStart(2, "0")}T00:00:00.000Z`);
+
+describe("repositorios de lectura (F1-10)", () => {
+  let db: Db;
+  let client: ReturnType<typeof createDb>["client"];
+
+  beforeAll(async () => {
+    const created = createDb(url);
+    db = created.db;
+    client = created.client;
+    await migrate(db, { migrationsFolder: "./drizzle" });
+
+    await db.insert(platforms).values({ id: "p1", name: "P1", kind: "product" });
+    await db.insert(sources).values({
+      id: "s1",
+      platformId: "p1",
+      kind: "github_release",
+      url: "https://example.com/s1",
+    });
+    await db.insert(entities).values([
+      {
+        id: "e1",
+        platformId: "p1",
+        sourceId: "s1",
+        entityType: "model",
+        externalKey: "m1",
+        firstSeenAt: t(1),
+        lastSeenAt: t(5),
+      },
+      {
+        id: "e2",
+        platformId: "p1",
+        sourceId: "s1",
+        entityType: "release",
+        externalKey: "r1",
+        firstSeenAt: t(2),
+        lastSeenAt: t(5),
+      },
+    ]);
+
+    await db.insert(snapshots).values([
+      { id: "snap-1", entityId: "e1", capturedAt: t(3), contentHash: "a", payload: {} },
+      { id: "snap-2", entityId: "e1", capturedAt: t(4), contentHash: "b", payload: {} },
+    ]);
+
+    await db.insert(changes).values([
+      {
+        id: "c-old",
+        entityId: "e1",
+        snapshotId: "snap-1",
+        changeType: "UPDATED",
+        severity: "info",
+        detectedAt: t(3),
+        dedupeKey: "k-old",
+        pinned: false,
+      },
+      {
+        id: "c-new",
+        entityId: "e1",
+        snapshotId: "snap-2",
+        changeType: "PRICE_CHANGED",
+        severity: "high",
+        detectedAt: t(6),
+        dedupeKey: "k-new",
+        pinned: true,
+      },
+    ]);
+
+    await db.insert(models).values([
+      {
+        id: "mod-a",
+        entityId: "e1",
+        name: "Alpha",
+        provider: "acme",
+        firstSeenAt: t(1),
+        lastUpdatedAt: t(5),
+      },
+    ]);
+
+    await db.insert(releases).values([
+      {
+        id: "rel-1",
+        entityId: "e2",
+        version: "1.0.0",
+        channel: "cli",
+        publishedAt: t(2),
+      },
+    ]);
+  });
+
+  afterAll(() => {
+    client.close();
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // En Windows el handle de libSQL puede seguir tomado; el SO limpia el temp.
+    }
+  });
+
+  it("listRecentChanges ordena por detected_at desc y respeta limit", async () => {
+    const rows = await listRecentChanges(db, { limit: 1 });
+    expect(rows.map((r) => r.id)).toEqual(["c-new"]);
+  });
+
+  it("listRecentChanges filtra por pinned", async () => {
+    const pinned = await listRecentChanges(db, { pinned: true });
+    expect(pinned.map((r) => r.id)).toEqual(["c-new"]);
+  });
+
+  it("getChange devuelve el cambio por id", async () => {
+    const row = await getChange(db, "c-old");
+    expect(row?.changeType).toBe("UPDATED");
+  });
+
+  it("listModels filtra por provider; getModel por id", async () => {
+    const all = await listModels(db);
+    expect(all.map((m) => m.id)).toEqual(["mod-a"]);
+    expect((await listModels(db, { provider: "other" })).length).toBe(0);
+    expect((await getModel(db, "mod-a"))?.name).toBe("Alpha");
+  });
+
+  it("listReleases y getEntityByKey", async () => {
+    const rels = await listReleases(db, { entityId: "e2" });
+    expect(rels.map((r) => r.version)).toEqual(["1.0.0"]);
+    const entity = await getEntityByKey(db, "p1", "release", "r1");
+    expect(entity?.id).toBe("e2");
+  });
+});
