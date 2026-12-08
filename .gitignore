@@ -16,6 +16,8 @@
 # next.js
 /.next/
 /out/
+# Next 16 generate-agent-files escribe esto en `next dev`; no lo versionamos
+/AGENTS.md
 
 # production
 /build
