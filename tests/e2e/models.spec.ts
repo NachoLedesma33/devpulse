@@ -41,6 +41,17 @@ test("los filtros viajan en la URL", async ({ page }) => {
   await expect(page).toHaveURL(/\/models$/);
 });
 
+test("un modelo inexistente no muestra historial", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto("/models/00000000-0000-0000-0000-000000000000");
+
+  await expect(page.getByRole("heading", { name: "Historial" })).toHaveCount(0);
+  await expect(page.locator("table")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("sin scroll horizontal a 375, 768 y 1280 px", async ({ page }) => {
   await page.goto("/models");
 

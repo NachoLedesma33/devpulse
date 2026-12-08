@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { ModelFilters, type ModelFilterValues } from "@/components/models/model-filters";
@@ -126,16 +127,24 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
                     <dd className="text-foreground">{formatDateTime(model.firstSeenAt)}</dd>
                   </div>
                 </dl>
-                {entity.canonicalUrl ? (
-                  <a
-                    className="text-primary focus-visible:ring-ring mt-3 inline-block rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
-                    href={entity.canonicalUrl}
-                    rel="noreferrer noopener"
-                    target="_blank"
+                <div className="mt-3 flex flex-wrap gap-4">
+                  <Link
+                    className="text-primary focus-visible:ring-ring rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                    href={`/models/${model.id}`}
                   >
-                    Ver ficha en la fuente
-                  </a>
-                ) : null}
+                    Ver historial
+                  </Link>
+                  {entity.canonicalUrl ? (
+                    <a
+                      className="text-primary focus-visible:ring-ring rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                      href={entity.canonicalUrl}
+                      rel="noreferrer noopener"
+                      target="_blank"
+                    >
+                      Ver ficha en la fuente
+                    </a>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>

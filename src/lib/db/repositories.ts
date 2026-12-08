@@ -107,6 +107,28 @@ export async function listModelProviders(db: Db): Promise<string[]> {
   return rows.map((row) => row.provider);
 }
 
+/** Modelo + entidad para la vista de historial (F5-03). */
+export async function getModelWithEntity(db: Db, id: string): Promise<ModelWithEntity | undefined> {
+  const [row] = await db
+    .select({ model: models, entity: entities })
+    .from(models)
+    .innerJoin(entities, eq(models.entityId, entities.id))
+    .where(eq(models.id, id));
+  return row;
+}
+
+/** Snapshots de una entidad, del más viejo al más nuevo. */
+export async function listEntitySnapshots(
+  db: Db,
+  entityId: string,
+): Promise<{ capturedAt: Date; payload: unknown }[]> {
+  return db
+    .select({ capturedAt: snapshots.capturedAt, payload: snapshots.payload })
+    .from(snapshots)
+    .where(eq(snapshots.entityId, entityId))
+    .orderBy(snapshots.capturedAt);
+}
+
 export interface ListReleasesOptions {
   entityId?: string;
   limit?: number;
