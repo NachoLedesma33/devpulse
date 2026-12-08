@@ -35,6 +35,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Next 16 escribe/actualiza AGENTS.md en `next dev` (reglas para agentes).
+  // Este repo ya tiene su propio sistema (.opencode/ + docs/), así que no duplicamos.
+  agentRules: false,
+  experimental: {
+    // La nudge de upgrade corre indep. de `agentRules`; también la apagamos.
+    agentUpgrade: false,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
