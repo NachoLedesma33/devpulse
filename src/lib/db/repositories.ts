@@ -68,6 +68,45 @@ export async function getModel(db: Db, id: string): Promise<Model | undefined> {
   return row;
 }
 
+export interface ModelFilters {
+  provider?: string | undefined;
+  freeState?: "free" | "paid" | "unknown" | undefined;
+  /** Contexto mínimo, en tokens. */
+  minContext?: number | undefined;
+  limit?: number | undefined;
+}
+
+export interface ModelWithEntity {
+  model: Model;
+  entity: Entity;
+}
+
+/** Catálogo de modelos con filtros y su entidad (para link a la fuente). */
+export async function searchModels(db: Db, filters: ModelFilters = {}): Promise<ModelWithEntity[]> {
+  const { provider, freeState, minContext, limit = 100 } = filters;
+  const where = [];
+  if (provider) where.push(eq(models.provider, provider));
+  if (freeState) where.push(eq(models.freeState, freeState));
+  if (minContext !== undefined) where.push(gte(models.contextWindow, minContext));
+
+  return db
+    .select({ model: models, entity: entities })
+    .from(models)
+    .innerJoin(entities, eq(models.entityId, entities.id))
+    .where(where.length > 0 ? and(...where) : undefined)
+    .orderBy(models.provider, models.name)
+    .limit(limit);
+}
+
+/** Proveedores presentes en el catálogo, para poblar los filtros. */
+export async function listModelProviders(db: Db): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ provider: models.provider })
+    .from(models)
+    .orderBy(models.provider);
+  return rows.map((row) => row.provider);
+}
+
 export interface ListReleasesOptions {
   entityId?: string;
   limit?: number;
