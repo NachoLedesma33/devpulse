@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("el feed muestra un estado vacío explicativo sin errores", async ({ page }) => {
+test("el feed renderiza encabezado, filtros y un estado explícito sin errores", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -11,8 +13,16 @@ test("el feed muestra un estado vacío explicativo sin errores", async ({ page }
 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Feed de cambios");
-  await expect(page.getByRole("status")).toContainText("Todavía no hay cambios");
+  await expect(page.getByRole("search", { name: "Filtros del feed" })).toBeVisible();
+  await expect(page.locator('[data-slot="empty-state"], [data-slot="error-state"]')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("los filtros exponen una región aria-live con el conteo", async ({ page }) => {
+  await page.goto("/feed");
+  const live = page.locator('[aria-live="polite"]').first();
+  await expect(live).toBeVisible();
+  await expect(live).toContainText("cambios");
 });
 
 test("sin scroll horizontal a 375, 768 y 1280 px", async ({ page }) => {

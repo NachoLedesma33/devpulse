@@ -18,11 +18,14 @@ import {
 } from "@/lib/db/schema";
 import {
   getChange,
+  getChangeDetail,
   getEntityByKey,
   getModel,
   listModels,
+  listPlatforms,
   listRecentChanges,
   listReleases,
+  searchChanges,
 } from "@/lib/db/repositories";
 
 const dir = mkdtempSync(join(tmpdir(), "devpulse-repos-"));
@@ -154,5 +157,37 @@ describe("repositorios de lectura (F1-10)", () => {
     expect(rels.map((r) => r.version)).toEqual(["1.0.0"]);
     const entity = await getEntityByKey(db, "p1", "release", "r1");
     expect(entity?.id).toBe("e2");
+  });
+
+  it("searchChanges ordena desc y filtra por plataforma, tipo, severidad y fechas", async () => {
+    const all = await searchChanges(db);
+    expect(all.map((r) => r.change.id)).toEqual(["c-new", "c-old"]);
+
+    const byPlatform = await searchChanges(db, { platformId: "p1" });
+    expect(byPlatform).toHaveLength(2);
+    expect((await searchChanges(db, { platformId: "p2" })).length).toBe(0);
+
+    expect(
+      (await searchChanges(db, { changeType: "PRICE_CHANGED" })).map((r) => r.change.id),
+    ).toEqual(["c-new"]);
+    expect((await searchChanges(db, { severity: "high" })).map((r) => r.change.id)).toEqual([
+      "c-new",
+    ]);
+
+    const inRange = await searchChanges(db, {
+      from: t(5).getTime(),
+      to: t(30).getTime(),
+    });
+    expect(inRange.map((r) => r.change.id)).toEqual(["c-new"]);
+  });
+
+  it("getChangeDetail devuelve cambio, entidad y snapshot; listPlatforms lista plataformas", async () => {
+    const detail = await getChangeDetail(db, "c-new");
+    expect(detail?.change.id).toBe("c-new");
+    expect(detail?.entity.id).toBe("e1");
+    expect(detail?.snapshot?.id).toBe("snap-2");
+    expect(await getChangeDetail(db, "missing")).toBeUndefined();
+
+    expect((await listPlatforms(db)).map((p) => p.id)).toEqual(["p1"]);
   });
 });

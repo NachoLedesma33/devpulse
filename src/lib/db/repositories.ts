@@ -1,15 +1,21 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, lte } from "drizzle-orm";
 
 import type { Db } from "./client";
 import {
   changes,
   entities,
   models,
+  platforms,
   releases,
+  snapshots,
   type Change,
+  type ChangeType,
   type Entity,
   type Model,
+  type Platform,
   type Release,
+  type Severity,
+  type Snapshot,
 } from "./schema";
 
 /**
@@ -96,4 +102,69 @@ export async function getEntityByKey(
       ),
     );
   return row;
+}
+
+export interface ChangeFilters {
+  platformId?: string | undefined;
+  changeType?: ChangeType | undefined;
+  severity?: Severity | undefined;
+  /** Desde (epoch ms, inclusive). */
+  from?: number | undefined;
+  /** Hasta (epoch ms, inclusive). */
+  to?: number | undefined;
+  limit?: number | undefined;
+}
+
+export interface ChangeWithEntity {
+  change: Change;
+  entity: Entity;
+}
+
+/** Feed con filtros (F4-04): plataforma, tipo, severidad y rango de fechas. */
+export async function searchChanges(
+  db: Db,
+  filters: ChangeFilters = {},
+): Promise<ChangeWithEntity[]> {
+  const { platformId, changeType, severity, from, to, limit = 50 } = filters;
+  const where = [];
+  if (platformId) where.push(eq(entities.platformId, platformId));
+  if (changeType) where.push(eq(changes.changeType, changeType));
+  if (severity) where.push(eq(changes.severity, severity));
+  if (from !== undefined) where.push(gte(changes.detectedAt, new Date(from)));
+  if (to !== undefined) where.push(lte(changes.detectedAt, new Date(to)));
+
+  return db
+    .select({ change: changes, entity: entities })
+    .from(changes)
+    .innerJoin(entities, eq(changes.entityId, entities.id))
+    .where(where.length > 0 ? and(...where) : undefined)
+    .orderBy(desc(changes.detectedAt))
+    .limit(limit);
+}
+
+/** Plataformas para poblar los filtros del feed. */
+export async function listPlatforms(db: Db): Promise<Platform[]> {
+  return db.select().from(platforms).orderBy(platforms.id);
+}
+
+export interface ChangeDetail {
+  change: Change;
+  entity: Entity;
+  snapshot: Snapshot | undefined;
+}
+
+/** Detalle de un cambio con su entidad y snapshot de origen (F4-05). */
+export async function getChangeDetail(db: Db, id: string): Promise<ChangeDetail | undefined> {
+  const [row] = await db
+    .select({ change: changes, entity: entities })
+    .from(changes)
+    .innerJoin(entities, eq(changes.entityId, entities.id))
+    .where(eq(changes.id, id));
+  if (!row) return undefined;
+
+  const [snapshot] = await db
+    .select()
+    .from(snapshots)
+    .where(eq(snapshots.id, row.change.snapshotId));
+  return { ...row, snapshot };
 }
