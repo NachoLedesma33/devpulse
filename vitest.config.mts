@@ -17,6 +17,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./tests/setup.ts"],
     include: ["tests/unit/**/*.test.{ts,tsx}"],
+    // ESLint (layers.test.ts) arranca lento bajo carga paralela de workers.
+    testTimeout: 15000,
     restoreMocks: true,
     coverage: {
       provider: "v8",
