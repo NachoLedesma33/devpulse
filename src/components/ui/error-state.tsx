@@ -19,7 +19,7 @@ function ErrorState({ title, description, action, className }: ErrorStateProps) 
       data-slot="error-state"
       role="alert"
     >
-      <h2 className="text-destructive font-heading text-base font-medium">{title}</h2>
+      <h2 className="font-heading text-base font-medium">{title}</h2>
       <p className="text-muted-foreground max-w-prose text-sm leading-relaxed">{description}</p>
       {action ? <div className="pt-1">{action}</div> : null}
     </div>
