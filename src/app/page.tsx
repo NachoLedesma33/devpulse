@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 
 export default function Home() {
   return (
@@ -43,6 +44,7 @@ export default function Home() {
           Dashboard en F4
         </Button>
       </div>
+      <ThemeSwitcher />
     </main>
   );
 }

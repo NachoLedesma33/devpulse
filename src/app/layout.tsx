@@ -13,6 +13,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Aplica la paleta guardada antes del primer pintado (F4-01), sin recargar.
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("devpulse-theme");var ok=["default","oceano","bosque","violeta","ambar"];if(t&&ok.indexOf(t)!==-1){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+
 export const metadata: Metadata = {
   title: {
     default: "DevPulse",
@@ -24,8 +27,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-theme="default"
+      lang="es"
+      suppressHydrationWarning
+    >
+      <body className="flex min-h-full flex-col">
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {children}
+      </body>
     </html>
   );
 }
