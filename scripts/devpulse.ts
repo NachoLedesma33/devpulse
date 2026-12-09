@@ -18,6 +18,7 @@ import type { FetchContext, SourceAdapter } from "@/lib/collectors/types";
 import * as schema from "@/lib/db/schema";
 import { seedCatalog } from "@/lib/db/seed";
 import { projectModels } from "@/lib/models/projection";
+import { detectRetirements } from "@/lib/models/retirement";
 
 /**
  * Herramientas de operación del gate F2 (no forman parte del runtime de Next):
@@ -145,6 +146,10 @@ async function collect(db: Db): Promise<number> {
           : "model";
       const { projected } = await projectModels(db, { platformId: source.platformId, entityType });
       console.log(`  ${source.id}: models proyectados=${projected}`);
+      const retirement = await detectRetirements(db, { platformId: source.platformId, entityType });
+      console.log(
+        `  ${source.id}: retirados=${retirement.retired} posibles=${retirement.possible} cambios=${retirement.changesInserted}`,
+      );
     }
   }
 

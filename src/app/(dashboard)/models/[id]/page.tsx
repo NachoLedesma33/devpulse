@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
 import { getModelWithEntity, listEntitySnapshots } from "@/lib/db/repositories";
 import { buildModelHistory } from "@/lib/models/history";
+import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Historial del modelo" };
@@ -50,6 +51,7 @@ async function ModelHistoryBody({ params }: { params: Promise<{ id: string }> })
   if (!detail) notFound();
 
   const { model, entity } = detail;
+  const retirement = retirementStatusFromCapabilities(model.capabilities);
   const history = buildModelHistory(snapshots);
 
   return (
@@ -75,12 +77,32 @@ async function ModelHistoryBody({ params }: { params: Promise<{ id: string }> })
               Precio sin dato
             </span>
           ) : null}
+          {retirement === "retired" ? (
+            <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium">
+              Retirado
+            </span>
+          ) : retirement === "possible" ? (
+            <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
+              Posible retiro
+            </span>
+          ) : null}
         </div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{model.name}</h1>
         <p className="text-muted-foreground text-sm">
           Detectado {formatDateTime(model.firstSeenAt)} · {history.length}{" "}
           {history.length === 1 ? "snapshot" : "snapshots"} registrados
         </p>
+        {retirement === "retired" ? (
+          <p className="text-muted-foreground text-sm">
+            Ausente del catálogo en dos corridas exitosas seguidas: se marca como retirado. El
+            historial se conserva como último estado conocido.
+          </p>
+        ) : retirement === "possible" ? (
+          <p className="text-muted-foreground text-sm">
+            Ausente en la última corrida: puede ser una baja temporal o un error de recolección. No
+            se afirma el retiro hasta la segunda ausencia seguida.
+          </p>
+        ) : null}
       </header>
 
       <section aria-labelledby="historial" className="mt-8 flex flex-col gap-3">
