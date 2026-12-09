@@ -19,6 +19,7 @@ import * as schema from "@/lib/db/schema";
 import { seedCatalog } from "@/lib/db/seed";
 import { projectModels } from "@/lib/models/projection";
 import { detectRetirements } from "@/lib/models/retirement";
+import { projectReleases } from "@/lib/releases/projection";
 
 /**
  * Herramientas de operación del gate F2 (no forman parte del runtime de Next):
@@ -152,6 +153,9 @@ async function collect(db: Db): Promise<number> {
       );
     }
   }
+
+  const releaseProjection = await projectReleases(db);
+  console.log(`releases proyectados=${releaseProjection.projected}`);
 
   console.log(`\nslot=${slotKey} fuentes=${enabled.length} errores=${errors}`);
   return errors;
