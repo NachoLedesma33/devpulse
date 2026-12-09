@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
 import { listModelProviders, searchModels, type ModelWithEntity } from "@/lib/db/repositories";
+import { formatModelContext, formatModelPrice } from "@/lib/models/format";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Modelos" };
@@ -16,12 +17,6 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 const FREE_STATES = ["free", "paid", "unknown"] as const;
 type FreeState = (typeof FREE_STATES)[number];
-
-const NUMBER = new Intl.NumberFormat("es-AR");
-const MONEY = new Intl.NumberFormat("es-AR", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -37,19 +32,6 @@ function parseContext(value: string | undefined): number | undefined {
   if (!value) return undefined;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
-}
-
-/** Precio por millón de tokens; `null` = la fuente no lo publica. */
-function formatPrice(value: string | null): string {
-  if (value === null) return "sin dato";
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return value;
-  if (parsed === 0) return "gratis";
-  return `US$ ${MONEY.format(parsed)}`;
-}
-
-function formatContext(value: number | null): string {
-  return value === null ? "sin dato" : `${NUMBER.format(value)} tokens`;
 }
 
 async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -115,12 +97,12 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
                   <div>
                     <dt className="font-medium">Entrada / salida (1M)</dt>
                     <dd className="text-foreground">
-                      {formatPrice(model.inputPrice)} / {formatPrice(model.outputPrice)}
+                      {formatModelPrice(model.inputPrice)} / {formatModelPrice(model.outputPrice)}
                     </dd>
                   </div>
                   <div>
                     <dt className="font-medium">Contexto</dt>
-                    <dd className="text-foreground">{formatContext(model.contextWindow)}</dd>
+                    <dd className="text-foreground">{formatModelContext(model.contextWindow)}</dd>
                   </div>
                   <div>
                     <dt className="font-medium">Detectado</dt>
@@ -168,7 +150,15 @@ export default function ModelsPage({ searchParams }: { searchParams: Promise<Sea
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <header className="mb-6 flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Modelos</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Modelos</h1>
+          <Link
+            className="text-primary focus-visible:ring-ring rounded text-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+            href="/models/compare"
+          >
+            Comparar modelos
+          </Link>
+        </div>
         <p className="text-muted-foreground max-w-prose text-sm leading-relaxed">
           Catálogo de modelos con precio por millón de tokens, contexto y link a la fuente. Los
           datos que la fuente no publica se muestran como «sin dato», nunca como cero.
