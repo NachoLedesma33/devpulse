@@ -38,6 +38,7 @@ yarn-error.log*
 
 # test / local artifacts
 /.tmp/
+/.tmp*
 /coverage/
 /playwright-report/
 /test-results/

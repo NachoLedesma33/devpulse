@@ -109,6 +109,21 @@ export async function listModelProviders(db: Db): Promise<string[]> {
   return rows.map((row) => row.provider);
 }
 
+export interface ModelOption {
+  id: string;
+  name: string;
+  provider: string;
+}
+
+/** Opciones livianas para el comparador (F5-05). */
+export async function listModelOptions(db: Db, limit = 500): Promise<ModelOption[]> {
+  return db
+    .select({ id: models.id, name: models.name, provider: models.provider })
+    .from(models)
+    .orderBy(models.provider, models.name)
+    .limit(limit);
+}
+
 /** Modelo + entidad para la vista de historial (F5-03). */
 export async function getModelWithEntity(db: Db, id: string): Promise<ModelWithEntity | undefined> {
   const [row] = await db
