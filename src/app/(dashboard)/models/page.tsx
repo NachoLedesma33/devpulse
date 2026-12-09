@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
 import { listModelProviders, searchModels, type ModelWithEntity } from "@/lib/db/repositories";
 import { formatModelContext, formatModelPrice } from "@/lib/models/format";
+import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Modelos" };
@@ -76,59 +77,71 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
           />
         ) : (
           <ul className="flex flex-col gap-3">
-            {rows.map(({ model, entity }) => (
-              <li className="border-border bg-card rounded-xl border p-4" key={model.id}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{model.name}</span>
-                  <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
-                    {model.provider}
-                  </span>
-                  {model.freeState === "free" ? (
-                    <span className="border-primary/40 bg-primary/10 rounded-full border px-2 py-0.5 text-xs font-medium">
-                      Gratis
+            {rows.map(({ model, entity }) => {
+              const retirement = retirementStatusFromCapabilities(model.capabilities);
+              return (
+                <li className="border-border bg-card rounded-xl border p-4" key={model.id}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{model.name}</span>
+                    <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
+                      {model.provider}
                     </span>
-                  ) : model.freeState === "unknown" ? (
-                    <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
-                      Precio sin dato
-                    </span>
-                  ) : null}
-                </div>
-                <dl className="text-muted-foreground mt-3 grid gap-2 text-xs sm:grid-cols-3">
-                  <div>
-                    <dt className="font-medium">Entrada / salida (1M)</dt>
-                    <dd className="text-foreground">
-                      {formatModelPrice(model.inputPrice)} / {formatModelPrice(model.outputPrice)}
-                    </dd>
+                    {model.freeState === "free" ? (
+                      <span className="border-primary/40 bg-primary/10 rounded-full border px-2 py-0.5 text-xs font-medium">
+                        Gratis
+                      </span>
+                    ) : model.freeState === "unknown" ? (
+                      <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
+                        Precio sin dato
+                      </span>
+                    ) : null}
+                    {retirement === "retired" ? (
+                      <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium">
+                        Retirado
+                      </span>
+                    ) : retirement === "possible" ? (
+                      <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
+                        Posible retiro
+                      </span>
+                    ) : null}
                   </div>
-                  <div>
-                    <dt className="font-medium">Contexto</dt>
-                    <dd className="text-foreground">{formatModelContext(model.contextWindow)}</dd>
-                  </div>
-                  <div>
-                    <dt className="font-medium">Detectado</dt>
-                    <dd className="text-foreground">{formatDateTime(model.firstSeenAt)}</dd>
-                  </div>
-                </dl>
-                <div className="mt-3 flex flex-wrap gap-4">
-                  <Link
-                    className="text-primary focus-visible:ring-ring rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
-                    href={`/models/${model.id}`}
-                  >
-                    Ver historial
-                  </Link>
-                  {entity.canonicalUrl ? (
-                    <a
+                  <dl className="text-muted-foreground mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                    <div>
+                      <dt className="font-medium">Entrada / salida (1M)</dt>
+                      <dd className="text-foreground">
+                        {formatModelPrice(model.inputPrice)} / {formatModelPrice(model.outputPrice)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium">Contexto</dt>
+                      <dd className="text-foreground">{formatModelContext(model.contextWindow)}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-medium">Detectado</dt>
+                      <dd className="text-foreground">{formatDateTime(model.firstSeenAt)}</dd>
+                    </div>
+                  </dl>
+                  <div className="mt-3 flex flex-wrap gap-4">
+                    <Link
                       className="text-primary focus-visible:ring-ring rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
-                      href={entity.canonicalUrl}
-                      rel="noreferrer noopener"
-                      target="_blank"
+                      href={`/models/${model.id}`}
                     >
-                      Ver ficha en la fuente
-                    </a>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+                      Ver historial
+                    </Link>
+                    {entity.canonicalUrl ? (
+                      <a
+                        className="text-primary focus-visible:ring-ring rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                        href={entity.canonicalUrl}
+                        rel="noreferrer noopener"
+                        target="_blank"
+                      >
+                        Ver ficha en la fuente
+                      </a>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
