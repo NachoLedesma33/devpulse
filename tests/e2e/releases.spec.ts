@@ -15,6 +15,19 @@ test("sin base de datos la vista de releases explica el error y no inventa versi
   expect(errors).toEqual([]);
 });
 
+test("un release inexistente no muestra notas ni cambios", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto("/releases/00000000-0000-0000-0000-000000000000");
+
+  await expect(
+    page.getByRole("heading", { name: "Cambios respecto de la versión anterior" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Ver notas en la fuente")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("sin scroll horizontal a 375, 768 y 1280 px", async ({ page }) => {
   await page.goto("/releases");
 

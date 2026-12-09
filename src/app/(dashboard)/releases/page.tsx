@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -7,6 +8,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
 import { listReleasesWithPlatform, type ReleaseWithPlatform } from "@/lib/db/repositories";
+import { summaryFromHighlights } from "@/lib/releases/diff";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Releases" };
@@ -21,12 +23,6 @@ const CHANNEL_LABEL: Record<string, string> = {
 
 function channelLabel(channel: string): string {
   return CHANNEL_LABEL[channel] ?? channel;
-}
-
-function summaryOf(highlights: unknown): string | undefined {
-  if (!highlights || typeof highlights !== "object") return undefined;
-  const summary = (highlights as Record<string, unknown>).summary;
-  return typeof summary === "string" && summary.trim() !== "" ? summary.trim() : undefined;
 }
 
 function groupByPlatform(
@@ -84,7 +80,7 @@ async function ReleasesBody() {
           </p>
           <ul className="mt-3 flex flex-col gap-3">
             {group.releases.map(({ release }) => {
-              const summary = summaryOf(release.highlights);
+              const summary = summaryFromHighlights(release.highlights);
               return (
                 <li className="border-border bg-card rounded-xl border p-4" key={release.id}>
                   <div className="flex flex-wrap items-center gap-2">
@@ -103,7 +99,7 @@ async function ReleasesBody() {
                   )}
                   {release.notesUrl ? (
                     <a
-                      className="text-primary focus-visible:ring-ring mt-3 inline-block rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                      className="text-primary focus-visible:ring-ring mr-4 mt-3 inline-block rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
                       href={release.notesUrl}
                       rel="noreferrer noopener"
                       target="_blank"
@@ -111,6 +107,12 @@ async function ReleasesBody() {
                       Ver notas de la versión
                     </a>
                   ) : null}
+                  <Link
+                    className="text-primary focus-visible:ring-ring mt-3 inline-block rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
+                    href={`/releases/${release.id}`}
+                  >
+                    Ver detalle y cambios
+                  </Link>
                 </li>
               );
             })}
