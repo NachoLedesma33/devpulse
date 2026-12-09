@@ -15,6 +15,20 @@ test("sin base de datos la vista de releases explica el error y no inventa versi
   expect(errors).toEqual([]);
 });
 
+test("la búsqueda viaja en la URL y se puede limpiar", async ({ page }) => {
+  await page.goto("/releases");
+
+  const input = page.getByLabel("Versión o texto de notas");
+  await expect(input).toBeVisible();
+  await input.fill("2.5.0");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/[?&]q=2\.5\.0/);
+  await expect(input).toHaveValue("2.5.0");
+
+  await page.getByRole("link", { name: "Limpiar" }).click();
+  await expect(page).toHaveURL(/\/releases$/);
+});
+
 test("un release inexistente no muestra notas ni cambios", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

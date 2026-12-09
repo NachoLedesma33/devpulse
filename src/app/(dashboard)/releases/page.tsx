@@ -37,12 +37,64 @@ function groupByPlatform(
   return [...groups.entries()].map(([platformName, releases]) => ({ platformName, releases }));
 }
 
-async function ReleasesBody() {
+async function ReleaseSearch({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const rawQuery = Array.isArray(sp.q) ? sp.q[0] : sp.q;
+  const query = rawQuery ?? "";
+
+  return (
+    <form
+      aria-label="Buscar releases"
+      className="mt-6 flex flex-wrap items-end gap-2"
+      method="get"
+      role="search"
+    >
+      <label className="flex flex-col gap-1 text-xs">
+        <span className="text-muted-foreground font-medium">Versión o texto de notas</span>
+        <input
+          className="border-border bg-background focus-visible:ring-ring w-64 rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          defaultValue={query}
+          name="q"
+          placeholder="p. ej. 2.5.0 o sesión"
+          type="search"
+        />
+      </label>
+      <button
+        className="border-border bg-card hover:bg-muted focus-visible:ring-ring rounded-md border px-3 py-1.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+        type="submit"
+      >
+        Buscar
+      </button>
+      {query ? (
+        <Link
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded px-2 py-1.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+          href="/releases"
+        >
+          Limpiar
+        </Link>
+      ) : null}
+    </form>
+  );
+}
+
+async function ReleasesBody({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await connection();
+  const sp = await searchParams;
+  const rawQuery = Array.isArray(sp.q) ? sp.q[0] : sp.q;
+  const query = rawQuery?.trim() ?? "";
+
   let rows: ReleaseWithPlatform[] = [];
   let unavailable = false;
   try {
-    rows = await listReleasesWithPlatform(getDb());
+    rows = await listReleasesWithPlatform(getDb(), query ? { query } : {});
   } catch {
     unavailable = true;
   }
@@ -59,8 +111,12 @@ async function ReleasesBody() {
   if (rows.length === 0) {
     return (
       <EmptyState
-        description="Todavía no hay releases proyectados. Corré npm run collect para recolectar las fuentes de GitHub y volvé a abrir esta vista."
-        title="Sin releases para mostrar"
+        description={
+          query
+            ? "Ningún release coincide con la búsqueda. Probá con otra versión o palabra de las notas, o limpiá el campo."
+            : "Todavía no hay releases proyectados. Corré npm run collect para recolectar las fuentes de GitHub y volvé a abrir esta vista."
+        }
+        title={query ? "Sin coincidencias" : "Sin releases para mostrar"}
       />
     );
   }
@@ -123,7 +179,11 @@ async function ReleasesBody() {
   );
 }
 
-export default function ReleasesPage() {
+export default function ReleasesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   return (
     <article className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
       <header className="flex flex-col gap-1">
@@ -132,9 +192,12 @@ export default function ReleasesPage() {
           Versiones publicadas por plataforma, agrupadas y en orden cronológico inverso.
         </p>
       </header>
+      <Suspense fallback={<Skeleton className="mt-6 h-14 w-full" />}>
+        <ReleaseSearch searchParams={searchParams} />
+      </Suspense>
       <div className="mt-6">
         <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-          <ReleasesBody />
+          <ReleasesBody searchParams={searchParams} />
         </Suspense>
       </div>
     </article>
