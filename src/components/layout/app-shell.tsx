@@ -6,7 +6,7 @@ import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 const NAV = [
   { href: "/feed", label: "Feed", ready: true },
   { href: "/models", label: "Modelos", ready: true },
-  { href: "/releases", label: "Releases", ready: false },
+  { href: "/releases", label: "Releases", ready: true },
   { href: "/promotions", label: "Promociones", ready: true },
   { href: "/history", label: "Historial", ready: false },
   { href: "/analytics", label: "Analítica", ready: true },

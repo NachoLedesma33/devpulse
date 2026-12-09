@@ -185,6 +185,32 @@ export async function listReleases(db: Db, options: ListReleasesOptions = {}): P
   return db.select().from(releases).where(where).orderBy(desc(releases.publishedAt)).limit(limit);
 }
 
+export interface ReleaseWithPlatform {
+  release: Release;
+  entity: Entity;
+  platformName: string;
+}
+
+/** Releases con su plataforma, más recientes primero (F6-02). */
+export async function listReleasesWithPlatform(
+  db: Db,
+  options: { limit?: number } = {},
+): Promise<ReleaseWithPlatform[]> {
+  const { limit = 120 } = options;
+  const rows = await db
+    .select({ release: releases, entity: entities, platformName: platforms.name })
+    .from(releases)
+    .innerJoin(entities, eq(releases.entityId, entities.id))
+    .innerJoin(platforms, eq(entities.platformId, platforms.id))
+    .orderBy(desc(releases.publishedAt), desc(releases.version))
+    .limit(limit);
+  return rows.map((row) => ({
+    release: row.release,
+    entity: row.entity,
+    platformName: row.platformName,
+  }));
+}
+
 export async function getEntity(db: Db, id: string): Promise<Entity | undefined> {
   const [row] = await db.select().from(entities).where(eq(entities.id, id));
   return row;
