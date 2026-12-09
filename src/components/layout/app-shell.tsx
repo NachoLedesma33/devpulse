@@ -7,7 +7,7 @@ const NAV = [
   { href: "/feed", label: "Feed", ready: true },
   { href: "/models", label: "Modelos", ready: true },
   { href: "/releases", label: "Releases", ready: false },
-  { href: "/promotions", label: "Promociones", ready: false },
+  { href: "/promotions", label: "Promociones", ready: true },
   { href: "/history", label: "Historial", ready: false },
   { href: "/analytics", label: "Analítica", ready: true },
   { href: "/sources", label: "Fuentes", ready: false },
