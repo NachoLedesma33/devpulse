@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Db } from "@/lib/db/client";
 import { entities, releases, snapshots } from "@/lib/db/schema";
 import { seedCatalog } from "@/lib/db/seed";
+import { listReleasesWithPlatform } from "@/lib/db/repositories";
 import { projectReleases, projectionFromSnapshot } from "@/lib/releases/projection";
 
 const at = (iso: string) => new Date(iso);
@@ -110,5 +111,15 @@ describe("projectReleases (F6-01)", () => {
 
     const [entity] = await db.select().from(entities).where(eq(entities.id, "ent-release"));
     expect(entity?.entityType).toBe("release");
+  });
+
+  it("busca por versión y por texto de notas sin distinguir mayúsculas (F6-04)", async () => {
+    await projectReleases(db);
+
+    expect(await listReleasesWithPlatform(db, { query: "2.4" })).toHaveLength(1);
+    expect(await listReleasesWithPlatform(db, { query: "CORRIGE" })).toHaveLength(1);
+    expect(await listReleasesWithPlatform(db, { query: "  sesión " })).toHaveLength(1);
+    expect(await listReleasesWithPlatform(db, { query: "no-existe" })).toHaveLength(0);
+    expect(await listReleasesWithPlatform(db)).toHaveLength(1);
   });
 });

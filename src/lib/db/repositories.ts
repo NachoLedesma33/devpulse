@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, lte, ne } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, ne, or, sql } from "drizzle-orm";
 
 import type { Db } from "./client";
 import {
@@ -189,17 +189,28 @@ export interface ReleaseWithPlatform {
   release: Release;
   entity: Entity;
   platformName: string;
-} /** Releases con su plataforma, más recientes primero (F6-02). */
+} /** Releases con su plataforma, más recientes primero (F6-02, F6-04). */
 export async function listReleasesWithPlatform(
   db: Db,
-  options: { limit?: number } = {},
+  options: { limit?: number; query?: string } = {},
 ): Promise<ReleaseWithPlatform[]> {
-  const { limit = 120 } = options;
+  const { limit = 120, query } = options;
+  const needle = query?.trim().toLocaleLowerCase("es");
+  const filters = [];
+  if (needle) {
+    filters.push(
+      or(
+        sql`instr(lower(${releases.version}), ${needle}) > 0`,
+        sql`instr(lower(coalesce(${releases.highlights}, '')), ${needle}) > 0`,
+      ),
+    );
+  }
   const rows = await db
     .select({ release: releases, entity: entities, platformName: platforms.name })
     .from(releases)
     .innerJoin(entities, eq(releases.entityId, entities.id))
     .innerJoin(platforms, eq(entities.platformId, platforms.id))
+    .where(filters.length > 0 ? and(...filters) : undefined)
     .orderBy(desc(releases.publishedAt), desc(releases.version))
     .limit(limit);
   return rows.map((row) => ({
