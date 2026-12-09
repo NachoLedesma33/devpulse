@@ -22,3 +22,4 @@
  export type { SendEmailParams, EmailTransport, SummaryReport } from "./transport";
  export { filterItemsBySeverity, deduplicateItems, buildSummaryReport } from "./summary";
  export { Severity } from "./summary";
+ export { subjectFromReport, htmlFromReport, textFromReport, renderEmail } from "./templates";

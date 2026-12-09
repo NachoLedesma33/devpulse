@@ -122,7 +122,12 @@ async function collect(db: Db): Promise<number> {
 
   const now = Date.now();
   const slotKey = new Date(Math.floor(now / 1_800_000) * 1_800_000).toISOString();
-  let errors = 0;
+  // F8-02: adquisición de lock (evita corridas simultáneas)
+  const lockAcquired = tryLock(slotKey);
+  if (!lockAcquired) {
+    console.log("Slot bloqueado: otra corrida en progreso");
+    return errors;
+  }
 
   for (const source of enabled) {
     const result = await runCollection({
@@ -158,6 +163,8 @@ async function collect(db: Db): Promise<number> {
   console.log(`releases proyectados=${releaseProjection.projected}`);
 
   console.log(`\nslot=${slotKey} fuentes=${enabled.length} errores=${errors}`);
+  // F8-02: liberar lock
+  releaseLock(slotKey);
   return errors;
 }
 
