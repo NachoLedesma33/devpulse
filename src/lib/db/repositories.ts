@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, ne } from "drizzle-orm";
 
 import type { Db } from "./client";
 import {
@@ -189,9 +189,7 @@ export interface ReleaseWithPlatform {
   release: Release;
   entity: Entity;
   platformName: string;
-}
-
-/** Releases con su plataforma, más recientes primero (F6-02). */
+} /** Releases con su plataforma, más recientes primero (F6-02). */
 export async function listReleasesWithPlatform(
   db: Db,
   options: { limit?: number } = {},
@@ -209,6 +207,47 @@ export async function listReleasesWithPlatform(
     entity: row.entity,
     platformName: row.platformName,
   }));
+}
+
+export interface ReleaseWithEntity {
+  release: Release;
+  entity: Entity;
+}
+
+/** Release + entidad por id (F6-03). */
+export async function getReleaseWithEntity(
+  db: Db,
+  id: string,
+): Promise<ReleaseWithEntity | undefined> {
+  const [row] = await db
+    .select({ release: releases, entity: entities })
+    .from(releases)
+    .innerJoin(entities, eq(releases.entityId, entities.id))
+    .where(eq(releases.id, id));
+  return row ?? undefined;
+}
+
+/** Release inmediatamente anterior de la misma plataforma (F6-03). */
+export async function getPreviousRelease(
+  db: Db,
+  params: { platformId: string; publishedAt: Date | null; excludeId: string },
+): Promise<ReleaseWithEntity | undefined> {
+  const { platformId, publishedAt, excludeId } = params;
+  if (!publishedAt) return undefined;
+  const [row] = await db
+    .select({ release: releases, entity: entities })
+    .from(releases)
+    .innerJoin(entities, eq(releases.entityId, entities.id))
+    .where(
+      and(
+        eq(entities.platformId, platformId),
+        lt(releases.publishedAt, publishedAt),
+        ne(releases.id, excludeId),
+      ),
+    )
+    .orderBy(desc(releases.publishedAt))
+    .limit(1);
+  return row ?? undefined;
 }
 
 export async function getEntity(db: Db, id: string): Promise<Entity | undefined> {
