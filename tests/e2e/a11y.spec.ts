@@ -13,6 +13,7 @@ const VIEWS = [
   { name: "analitica", path: "/analytics" },
   { name: "modelos", path: "/models" },
   { name: "modelo", path: "/models/00000000-0000-0000-0000-000000000000" },
+  { name: "promociones", path: "/promotions" },
 ];
 
 async function blockingViolations(page: Page): Promise<string[]> {

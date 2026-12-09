@@ -6,6 +6,7 @@ import {
   entities,
   models,
   platforms,
+  promotions,
   releases,
   snapshots,
   type Change,
@@ -13,6 +14,7 @@ import {
   type Entity,
   type Model,
   type Platform,
+  type Promotion,
   type Release,
   type Severity,
   type Snapshot,
@@ -127,6 +129,33 @@ export async function listEntitySnapshots(
     .from(snapshots)
     .where(eq(snapshots.entityId, entityId))
     .orderBy(snapshots.capturedAt);
+}
+
+export interface PromotionWithEntity {
+  promotion: Promotion;
+  entity: Entity;
+  /** Modelo asociado, si la entidad es un modelo del catálogo. */
+  model: Model | undefined;
+}
+
+/** Promociones registradas con la entidad a la que pertenecen (F5-04). */
+export async function listPromotions(
+  db: Db,
+  options: { limit?: number } = {},
+): Promise<PromotionWithEntity[]> {
+  const { limit = 100 } = options;
+  const rows = await db
+    .select({ promotion: promotions, entity: entities, model: models })
+    .from(promotions)
+    .innerJoin(entities, eq(promotions.entityId, entities.id))
+    .leftJoin(models, eq(models.entityId, entities.id))
+    .orderBy(desc(promotions.startsAt), promotions.id)
+    .limit(limit);
+  return rows.map((row) => ({
+    promotion: row.promotion,
+    entity: row.entity,
+    model: row.model ?? undefined,
+  }));
 }
 
 export interface ListReleasesOptions {
