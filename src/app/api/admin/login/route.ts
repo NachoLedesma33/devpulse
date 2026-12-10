@@ -8,6 +8,7 @@
  */
 
 import { buildSessionCookie, loginRateLimiter, verifyPassword } from "@/lib/security/admin-auth";
+import { requireSameOrigin } from "@/lib/security/admin-guard";
 
 const MAX_BODY_BYTES = 1024;
 
@@ -25,6 +26,9 @@ function json(body: unknown, status: number, headers: Record<string, string> = {
 }
 
 export async function POST(request: Request) {
+  const originError = requireSameOrigin(request);
+  if (originError) return originError;
+
   const passwordHash = process.env.ADMIN_PASSWORD_HASH;
   const secret = process.env.ADMIN_SECRET;
   if (!passwordHash || !secret) {
