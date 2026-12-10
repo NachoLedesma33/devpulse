@@ -144,6 +144,7 @@ export const changes = sqliteTable(
     previousSnapshotId: text("previous_snapshot_id").references(() => snapshots.id),
     changeType: text("change_type").notNull(),
     severity: text("severity").notNull(),
+    matchedRule: text("matched_rule"),
     confidence: integer("confidence"),
     hecho: text("hecho"),
     interpretacion: text("interpretacion"),
