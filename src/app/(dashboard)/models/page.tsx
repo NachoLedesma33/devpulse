@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PAGE_SEO, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -12,7 +12,7 @@ import { formatModelContext, formatModelPrice } from "@/lib/models/format";
 import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
 import { formatDateTime } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Modelos" };
+export const metadata = pageMetadata(PAGE_SEO.models);
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

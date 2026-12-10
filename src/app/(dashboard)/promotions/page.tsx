@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PAGE_SEO, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -15,7 +15,7 @@ import {
   promotionStatusNote,
 } from "@/lib/models/promotions";
 
-export const metadata: Metadata = { title: "Promociones" };
+export const metadata = pageMetadata(PAGE_SEO.promotions);
 
 function PromotionRow({ row }: { row: PromotionWithEntity }) {
   const { promotion, entity, model } = row;

@@ -14,8 +14,23 @@ import {
 } from "@/lib/db/repositories";
 import { buildReleaseDiff, summaryFromHighlights } from "@/lib/releases/diff";
 import { formatDateTime } from "@/lib/utils";
+import { detailMetadata } from "@/seo";
 
-export const metadata: Metadata = { title: "Detalle del release" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let title = "Detalle del release";
+  try {
+    const found = await getReleaseWithEntity(getDb(), id);
+    if (found) title = `${found.entity.externalKey} ${found.release.version} — release`;
+  } catch {
+    // Sin base de datos disponible: se mantiene el título genérico.
+  }
+  return detailMetadata({ path: `/releases/${id}`, title });
+}
 
 const CHANNEL_LABEL: Record<string, string> = {
   desktop: "Desktop",

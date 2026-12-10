@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PAGE_SEO, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -13,7 +13,7 @@ import { listPlatforms, searchChanges, type ChangeWithEntity } from "@/lib/db/re
 import { CHANGE_TYPES, SEVERITIES, type ChangeType, type Severity } from "@/lib/db/schema";
 import { formatDateTime } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Feed" };
+export const metadata = pageMetadata(PAGE_SEO.feed);
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

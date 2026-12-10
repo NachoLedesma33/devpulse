@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PAGE_SEO, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -11,7 +11,7 @@ import { listReleasesWithPlatform, type ReleaseWithPlatform } from "@/lib/db/rep
 import { summaryFromHighlights } from "@/lib/releases/diff";
 import { formatDateTime } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Releases" };
+export const metadata = pageMetadata(PAGE_SEO.releases);
 
 const CHANNEL_LABEL: Record<string, string> = {
   desktop: "Desktop",

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PAGE_SEO, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -20,7 +20,7 @@ import {
 } from "@/lib/models/format";
 import { formatDateTime } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Comparar modelos" };
+export const metadata = pageMetadata(PAGE_SEO.compare);
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

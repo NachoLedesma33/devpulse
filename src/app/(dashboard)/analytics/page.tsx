@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PAGE_SEO, pageMetadata } from "@/seo";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -10,7 +10,7 @@ import { buildTimeline, timelineWindowStart, type TimelinePoint } from "@/lib/ch
 import { getDb } from "@/lib/db/client";
 import { searchChanges } from "@/lib/db/repositories";
 
-export const metadata: Metadata = { title: "Analítica" };
+export const metadata = pageMetadata(PAGE_SEO.analytics);
 
 const WINDOW_DAYS = 15;
 
