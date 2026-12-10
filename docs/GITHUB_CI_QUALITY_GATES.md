@@ -469,5 +469,5 @@ Si el CI de `main` se rompe después de cerrar una fase, la fase vuelve a "en cu
 - [ ] Dependabot y CodeQL activos; 0 altas/críticas.
 - [x] Backup export/restore probado y fechado (2026-12-10: round-trip archivo→archivo en `tests/unit/backup-restore.test.ts`; comandos `npm run db:backup -- <archivo>` y `npm run db:restore -- <archivo> --force`, ver `scripts/backup-restore.ts`).
 - [x] Runbook escrito: cron caído, token caducado, DB caída, contraseña perdida (2026-12-10: `docs/RUNBOOK.md`, escenarios verificados contra el código; comando de hash admin probado).
-- [ ] Actions fijadas a SHA.
+- [x] Actions fijadas a SHA (2026-12-10: todos los `uses:` de `ci.yml` y `security.yml` con SHA completo + comentario de versión — checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, codeql-action v4.39.6; Dependabot `github-actions` mantiene los pins).
 - [ ] Retención corriendo: registro de filas borradas en `runs`.
