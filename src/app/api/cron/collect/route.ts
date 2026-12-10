@@ -1,45 +1,53 @@
-/** Ruta: POST /api/cron/collect (F8-01).
+/**
+ * POST /api/cron/collect.
  *
- * Validación de secreto:
- * - Sin header `Authorization` ⇒ HTTP 401.
- * - header inválido (distinto a `Bearer <CRON_SECRET>`) ⇒ HTTP 401.
- * - header válido ⇒ dispara la corrida de colección y retorna estado.
+ * - Sin header `Authorization` ⇒ 401.
+ * - Secreto inválido ⇒ 401 (comparación en tiempo constante).
+ * - Sin `CRON_SECRET` configurado ⇒ 503.
+ * - Secreto válido ⇒ 200.
  *
- * El secreto se lee de la variable de entorno `CRON_SECRET` (inyectada en el entorno
- * del runner de GitHub Actions). En desarrollo local, si `CRON_SECRET` no está definido,
- * el header se omite y la petición pasa directamente (para testing).
+ * Ojo: este endpoint NO recolecta; solo valida el secreto.
+ * La colección programada corre con `npm run collect`
+ * (.github/workflows/collect.yml, cada 30 min contra Turso).
  */
 
+import { timingSafeEqual } from "node:crypto";
+
+function tokenMatches(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function json(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 export async function POST(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) {
+    return json({ error: "Cron no configurado." }, 503);
+  }
+
   const auth = request.headers.get("authorization");
-
-  // 1. Validación de secreto
   if (!auth) {
-    return new Response("Unauthorized: missing authorization header", {
-      status: 401,
-    });
+    return json({ error: "Falta el header Authorization." }, 401);
   }
 
-  const token = auth.replace(/^Bearer /, "");
-
-  const CRON_SECRET = process.env.CRON_SECRET ?? "dev-secret";
-  if (token !== CRON_SECRET) {
-    return new Response("Unauthorized: invalid cron secret", {
-      status: 401,
-    });
+  const token = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : "";
+  if (!tokenMatches(token, secret)) {
+    return json({ error: "Secreto inválido." }, 401);
   }
 
-  // 2. Respuesta de éxito (la corrida se programa vía GitHub Actions schedule)
-  // En producción, el schedule de GitHub Actions cada 30 min ejecuta `npm run collect`
-  // Este endpoint solo confirma que el secreto es válido.
-  return new Response(
-    JSON.stringify({
+  return json(
+    {
       status: "ok",
       message: "Secret validated. Collection scheduled via GitHub Actions.",
       triggeredAt: new Date().toISOString(),
-    }),
-    {
-      headers: { "Content-Type": "application/json" },
     },
+    200,
   );
 }
