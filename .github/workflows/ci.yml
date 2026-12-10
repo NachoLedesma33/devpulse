@@ -60,3 +60,34 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  lighthouse:
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Seed DB and run Lighthouse
+        env:
+          TURSO_DATABASE_URL: file:./.tmp/lh.db
+          TURSO_AUTH_TOKEN: ""
+          SMTP_USER: ""
+          SMTP_APP_PASSWORD: ""
+        run: |
+          mkdir -p .tmp
+          npm run db:migrate
+          npx tsx scripts/seed-lighthouse.ts
+          npx @lhci/cli autorun
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lighthouse
+          path: .lighthouseci/
+          retention-days: 7
