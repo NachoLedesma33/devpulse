@@ -4,7 +4,14 @@ import { asc, eq } from "drizzle-orm";
 
 import type { NormalizedDocument } from "@/lib/collectors/types";
 import type { Db } from "@/lib/db/client";
-import { changes, snapshots } from "@/lib/db/schema";
+import { changes, entities, snapshots, sources } from "@/lib/db/schema";
+import {
+  asSourceKind,
+  buildEvidence,
+  confidenceFor,
+  fieldCompleteness,
+  matchRule,
+} from "@/lib/engines/classification";
 
 import { detectChange } from "./detector";
 
@@ -31,6 +38,13 @@ export async function detectAndPersistChanges(
 ): Promise<DetectChangesResult> {
   const { db, entityId } = params;
 
+  const [scope] = await db
+    .select({ kind: sources.kind })
+    .from(entities)
+    .innerJoin(sources, eq(entities.sourceId, sources.id))
+    .where(eq(entities.id, entityId));
+  const sourceKind = asSourceKind(scope?.kind);
+
   const rows = await db
     .select()
     .from(snapshots)
@@ -55,6 +69,19 @@ export async function detectAndPersistChanges(
     });
     if (!draft) continue;
 
+    const rule = matchRule(draft.changeType);
+    const confidence = confidenceFor({
+      sourceKind,
+      completeness: fieldCompleteness((current.payload as NormalizedDocument).fields),
+      hasEvidenceUrl: draft.evidenceUrl !== null,
+    });
+    const evidence = buildEvidence({
+      changeType: draft.changeType,
+      summary: draft.summary,
+      rule,
+      evidenceUrl: draft.evidenceUrl,
+    });
+
     const created = await db
       .insert(changes)
       .values({
@@ -64,6 +91,11 @@ export async function detectAndPersistChanges(
         previousSnapshotId: previous?.id ?? null,
         changeType: draft.changeType,
         severity: draft.severity,
+        matchedRule: rule.id,
+        confidence,
+        hecho: evidence.hecho,
+        interpretacion: evidence.interpretacion,
+        hipotesis: evidence.hipotesis,
         detectedAt: current.capturedAt,
         summary: draft.summary,
         changedFields: draft.changedFields as Record<string, unknown>,
