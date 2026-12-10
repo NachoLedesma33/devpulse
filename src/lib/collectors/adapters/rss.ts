@@ -1,3 +1,5 @@
+import { safeExternalUrl, sanitizeExternalText } from "@/lib/security/external-content";
+
 import { BaseAdapter, type AdapterConfig } from "../base-adapter";
 import { toEpochMs } from "../normalizer";
 import type { FetchContext, NormalizedDraft, RawDocument } from "../types";
@@ -92,13 +94,16 @@ export class RssAdapter extends BaseAdapter {
   }
 
   protected toNormalized(doc: RawDocument): NormalizedDraft {
-    const link = extractText(doc.body, "link") ?? extractAttr(doc.body, "link", "href");
+    const link =
+      safeExternalUrl(extractText(doc.body, "link") ?? extractAttr(doc.body, "link", "href")) ??
+      undefined;
     const guid = extractText(doc.body, "guid") ?? extractText(doc.body, "id");
-    const title = extractText(doc.body, "title") ?? "(sin título)";
-    const summary =
+    const title = sanitizeExternalText(extractText(doc.body, "title") ?? "") || "(sin título)";
+    const summaryRaw =
       extractText(doc.body, "description") ??
       extractText(doc.body, "summary") ??
       extractText(doc.body, "content");
+    const summary = summaryRaw ? sanitizeExternalText(summaryRaw) || undefined : undefined;
     const dateRaw =
       extractText(doc.body, "pubDate") ??
       extractText(doc.body, "published") ??
