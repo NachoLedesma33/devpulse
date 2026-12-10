@@ -1,0 +1,51 @@
+{
+  "ci": {
+    "collect": {
+      "numberOfRuns": 1,
+      "settings": {
+        "staticDistDir": "./.next/server",
+        "headful": false
+      }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["error", { "minScore": 0.9 }],
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:best-practices": ["error", { "minScore": 0.95 }],
+        "categories:seo": ["error", { "minScore": 0.95 }]
+      }
+    },
+    "upload": {
+      "target": "temporary-public-storage"
+    }
+  },
+  "collect": {
+    "startServerCommand": "npm run start -- --port 3100",
+    "url": [
+      "http://127.0.0.1:3100/",
+      "http://127.0.0.1:3100/feed",
+      "http://127.0.0.1:3100/models",
+      "http://127.0.0.1:3100/models/compare",
+      "http://127.0.0.1:3100/releases",
+      "http://127.0.0.1:3100/analytics",
+      "http://127.0.0.1:3100/promotions"
+    ],
+    "settings": {
+      "headless": true,
+      "preset": "desktop",
+      "budgets": [
+        {
+          "resourceSizes": [
+            { "resourceType": "total", "budget": 1300 },
+            { "resourceType": "script", "budget": 1150 },
+            { "resourceType": "css", "budget": 100 },
+            { "resourceType": "image", "budget": 50 },
+            { "resourceType": "font", "budget": 50 },
+            { "resourceType": "third-party", "budget": 50 }
+          ],
+          "resourceCounts": [{ "resourceType": "third-party", "budget": 10 }]
+        }
+      ]
+    }
+  }
+}
