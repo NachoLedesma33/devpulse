@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { tryLock, releaseLock } from "./lock";
 
 import { createClient } from "@libsql/client";
 import { config as loadEnv } from "dotenv";
@@ -120,6 +121,7 @@ async function collect(db: Db): Promise<number> {
     return 0;
   }
 
+  let errors = 0;
   const now = Date.now();
   const slotKey = new Date(Math.floor(now / 1_800_000) * 1_800_000).toISOString();
   // F8-02: adquisición de lock (evita corridas simultáneas)

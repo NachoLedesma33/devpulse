@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { Db } from "@/lib/db/client";
 
 /**
  * Esquema completo (IMPLEMENTATION_PLAN §1.1, SDD §4/§6/§7/§8).
@@ -309,7 +310,8 @@ export const V1_RULES: NewRule[] = [
     condition: '{"minSeverity": "high", "maxItems": 10}',
     severity: "high",
     explanation: "Muestra los ítems de severity alta o crítica, hasta un máximo de 10",
-    test_case: '{"items": [{"severity":"critical"},{"severity":"high"},{"severity":"medium"}], "expected": 2}',
+    test_case:
+      '{"items": [{"severity":"critical"},{"severity":"high"},{"severity":"medium"}], "expected": 2}',
     version: "1.0.0",
     active: true,
   },
@@ -318,7 +320,8 @@ export const V1_RULES: NewRule[] = [
     condition: '{"minSeverity": "medium", "categories": ["security"]}',
     severity: "medium",
     explanation: "Filtra ítems de severity media que pertenezca a la categoría security",
-    test_case: '{"items": [{"severity":"medium","category":"security"},{"severity":"low"}], "expected": 1}',
+    test_case:
+      '{"items": [{"severity":"medium","category":"security"},{"severity":"low"}], "expected": 1}',
     version: "1.0.0",
     active: true,
   },
