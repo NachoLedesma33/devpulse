@@ -10,8 +10,23 @@ import { getModelWithEntity, listEntitySnapshots } from "@/lib/db/repositories";
 import { buildModelHistory } from "@/lib/models/history";
 import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
 import { formatDateTime } from "@/lib/utils";
+import { detailMetadata } from "@/seo";
 
-export const metadata: Metadata = { title: "Historial del modelo" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let title = "Historial del modelo";
+  try {
+    const found = await getModelWithEntity(getDb(), id);
+    if (found) title = `${found.model.provider} ${found.model.name} — historial`;
+  } catch {
+    // Sin base de datos disponible: se mantiene el título genérico.
+  }
+  return detailMetadata({ path: `/models/${id}`, title });
+}
 
 const MONEY = new Intl.NumberFormat("es-AR", {
   minimumFractionDigits: 2,

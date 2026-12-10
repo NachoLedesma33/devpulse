@@ -3,6 +3,9 @@ import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { PAGE_SEO, pageMetadata } from "@/seo";
+
+export const metadata = pageMetadata(PAGE_SEO.home);
 
 export default function Home() {
   return (

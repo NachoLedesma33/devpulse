@@ -11,8 +11,23 @@ import { getDb } from "@/lib/db/client";
 import { getChangeDetail } from "@/lib/db/repositories";
 import type { ChangeType, Severity } from "@/lib/db/schema";
 import { formatDateTime } from "@/lib/utils";
+import { detailMetadata } from "@/seo";
 
-export const metadata: Metadata = { title: "Detalle del cambio" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  let title = "Detalle del cambio";
+  try {
+    const detail = await getChangeDetail(getDb(), id);
+    if (detail) title = `${detail.entity.externalKey} — cambio detectado`;
+  } catch {
+    // Sin base de datos disponible: se mantiene el título genérico.
+  }
+  return detailMetadata({ path: `/feed/${id}`, title });
+}
 
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return "—";
