@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { Db } from "@/lib/db/client";
 
 /**
  * Esquema completo (IMPLEMENTATION_PLAN §1.1, SDD §4/§6/§7/§8).
@@ -104,6 +105,7 @@ export const entities = sqliteTable(
     firstSeenAt: epochMs("first_seen_at").notNull(),
     lastSeenAt: epochMs("last_seen_at").notNull(),
     state: text("state"),
+    matchedRule: text("matched_rule").references(() => rules.id),
   },
   (t) => [
     uniqueIndex("entities_unique_idx").on(t.platformId, t.entityType, t.externalKey),
@@ -143,6 +145,9 @@ export const changes = sqliteTable(
     changeType: text("change_type").notNull(),
     severity: text("severity").notNull(),
     confidence: integer("confidence"),
+    hecho: text("hecho"),
+    interpretacion: text("interpretacion"),
+    hipotesis: text("hipotesis"),
     detectedAt: epochMs("detected_at").notNull(),
     summary: text("summary"),
     changedFields: text("changed_fields", { mode: "json" }).$type<Record<string, unknown>>(),
@@ -286,3 +291,51 @@ export type Setting = typeof settings.$inferSelect;
 export type NewSetting = typeof settings.$inferInsert;
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+
+/** Rules for model classification (F9-01). */
+export const rules = sqliteTable("rules", {
+  id: text("id").primaryKey(),
+  condition: text("condition").notNull(),
+  severity: text("severity").notNull(),
+  explanation: text("explanation").notNull(),
+  test_case: text("test_case").notNull(),
+  version: text("version").notNull().default("1.0.0"),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+});
+
+/** Versionadas v1.0.0 de las reglas de clasificación. */
+export const V1_RULES: NewRule[] = [
+  {
+    id: "rule-001",
+    condition: '{"minSeverity": "high", "maxItems": 10}',
+    severity: "high",
+    explanation: "Muestra los ítems de severity alta o crítica, hasta un máximo de 10",
+    test_case:
+      '{"items": [{"severity":"critical"},{"severity":"high"},{"severity":"medium"}], "expected": 2}',
+    version: "1.0.0",
+    active: true,
+  },
+  {
+    id: "rule-002",
+    condition: '{"minSeverity": "medium", "categories": ["security"]}',
+    severity: "medium",
+    explanation: "Filtra ítems de severity media que pertenezca a la categoría security",
+    test_case:
+      '{"items": [{"severity":"medium","category":"security"},{"severity":"low"}], "expected": 1}',
+    version: "1.0.0",
+    active: true,
+  },
+];
+
+/** Inserta las reglas v1 si no existen (idempotente). */
+export async function seedRules(db: Db): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (const rule of V1_RULES) {
+      await tx.insert(rules).values(rule).onConflictDoNothing({ target: rules.id });
+    }
+  });
+}
+
+/** Tipos de regla. */
+export type Rule = typeof rules.$inferSelect;
+export type NewRule = typeof rules.$inferInsert;

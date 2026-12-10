@@ -19,6 +19,7 @@ const EXPECTED_TABLES = [
   "platforms",
   "promotions",
   "releases",
+  "rules",
   "runs",
   "settings",
   "snapshots",
@@ -57,8 +58,8 @@ describe("migración desde cero (F1-03)", () => {
     expect(changesFks.rows).toHaveLength(3);
 
     const entitiesFks = await client.execute("PRAGMA foreign_key_list('entities')");
-    // platform_id, source_id
-    expect(entitiesFks.rows).toHaveLength(2);
+    // platform_id, source_id, matched_rule
+    expect(entitiesFks.rows).toHaveLength(3);
   });
 
   it("respeta el índice único de deduplicación de cambios", async () => {
