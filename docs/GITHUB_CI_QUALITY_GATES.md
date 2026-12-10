@@ -468,6 +468,6 @@ Si el CI de `main` se rompe después de cerrar una fase, la fase vuelve a "en cu
 - [ ] Lighthouse con datos sembrados, umbrales cumplidos.
 - [ ] Dependabot y CodeQL activos; 0 altas/críticas.
 - [x] Backup export/restore probado y fechado (2026-12-10: round-trip archivo→archivo en `tests/unit/backup-restore.test.ts`; comandos `npm run db:backup -- <archivo>` y `npm run db:restore -- <archivo> --force`, ver `scripts/backup-restore.ts`).
-- [ ] Runbook escrito: cron caído, token caducado, DB caída, contraseña perdida.
+- [x] Runbook escrito: cron caído, token caducado, DB caída, contraseña perdida (2026-12-10: `docs/RUNBOOK.md`, escenarios verificados contra el código; comando de hash admin probado).
 - [ ] Actions fijadas a SHA.
 - [ ] Retención corriendo: registro de filas borradas en `runs`.
