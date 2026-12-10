@@ -14,10 +14,7 @@ describe("Home", () => {
     const { container } = render(<Home />);
 
     expect(container.querySelectorAll('[data-slot="card"]')).toHaveLength(5);
-    expect(screen.getByRole("link", { name: "Feed", exact: true })).toHaveAttribute(
-      "href",
-      "/feed",
-    );
+    expect(screen.getByRole("link", { name: "Feed" })).toHaveAttribute("href", "/feed");
     expect(screen.getByRole("link", { name: /ir al feed/i })).toHaveAttribute("href", "/feed");
     expect(screen.getByRole("link", { name: /ver repositorio/i })).toHaveAttribute(
       "href",
