@@ -34,6 +34,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit -- --coverage
       - run: npm run build
+      - run: npm run audit:secrets
       - uses: actions/upload-artifact@v7
         if: always()
         with:
