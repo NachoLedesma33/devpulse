@@ -39,11 +39,13 @@ salida muestra `ERROR [<errorCode>]` por fuente.
    `.tmp/locks/collect:<slot>.lock` (slot = media hora). Esperar al slot siguiente;
    no borrar el lock de una corrida viva.
 4. **401 en `POST /api/cron/collect`** → el header `Authorization: Bearer <CRON_SECRET>`
-   no coincide con `CRON_SECRET` del entorno. Ojo: ese endpoint **solo valida el
-   secreto**; la colección real corre con `npm run collect` (scheduler externo).
-   ⚠️ Deuda conocida: si `CRON_SECRET` no está definida, el endpoint acepta el
-   fallback `dev-secret` y compara sin tiempo constante (`src/app/api/cron/collect/route.ts`).
-   Pendiente de endurecer; mientras tanto, `CRON_SECRET` siempre definida en prod.
+   no coincide con `CRON_SECRET` del entorno (comparación en tiempo constante;
+   sin `CRON_SECRET` definida el endpoint responde **503**, nunca acepta por fallback).
+   Ojo: ese endpoint **solo valida el secreto**; la colección real corre con
+   `npm run collect`, programada en `.github/workflows/collect.yml` (cada 30 min
+   contra Turso; secrets `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` en el repo, y
+   `GITHUB_TOKEN` automático de Actions). Corridas visibles en la pestaña Actions;
+   `workflow_dispatch` permite dispararla a mano.
 5. **Todas las fuentes en ERROR a la vez** → no es una fuente: revisar red/DNS de
    salida y `GITHUB_TOKEN` (§2), o la DB (§3).
 6. **Una fuente no trae nada y el resto sí** → origen caído o URL/reglas cambiadas

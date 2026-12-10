@@ -1,49 +1,39 @@
-/** Blocking / idempotencia para la corrida de colección (F8-02).
-
-
- * Utiliza un archivo de lock por slot (basado en fecha de corrida) para
- * asegurar que solo una invocación procesa los datos en un mismo instante.
- * Si otra instancia intenta correr, devuelve { duplicate: true } sin
- * insertar datos nuevos.
+/**
+ * Lock por slot para la corrida de colección (F8-02).
  *
- * El lock se libera al finalizar la corrida (o después de un timeout).
- * Funciona en cualquier entorno (sin dependencia de Redis).
+ * Un archivo por slot en `.tmp/locks/` creado con `wx` (falla si existe):
+ * solo una invocación procesa cada slot; las demás salen sin tocar datos.
+ * El nombre incluye el slot (cambia cada 30 min), así que un lock huérfano
+ * de un proceso muerto solo bloquea su propio slot.
+ *
+ * Segunda línea de defensa: la idempotencia por `(job, slotKey)` en la
+ * tabla `runs` (índice único) dentro de `runCollection`.
  */
+
+import { closeSync, mkdirSync, openSync, unlinkSync } from "node:fs";
+
+function lockPath(slotKey: string): string {
+  const safe = slotKey.replace(/[^a-zA-Z0-9._-]/g, "-");
+  return `.tmp/locks/collect:${safe}.lock`;
+}
+
+/** Intenta adquirir el lock del slot. `false` si otra corrida ya lo tiene. */
 export function tryLock(slotKey: string): boolean {
-  // Usa flock para lock filesystem-based sin dependencias externas
   try {
-    const fs = require("fs"); // eslint-disable-line @typescript-eslint/no-require-imports
-    // Asegurar directorio
-    try {
-      fs.mkdirSync(".tmp/locks", { recursive: true });
-    } catch {}
-    const lockFile = ".tmp/locks/collect:" + slotKey + ".lock";
-    // Abrir o crear el archivo
-    try {
-      fs.unlinkSync(lockFile);
-    } catch {}
-    const fd = fs.openSync(lockFile, "w");
-    try {
-      fs.flockSync(fd, "LOCK_EX | LOCK_NB");
-    } catch {
-      fs.closeSync(fd);
-      return false;
-    }
+    mkdirSync(".tmp/locks", { recursive: true });
+    const fd = openSync(lockPath(slotKey), "wx");
+    closeSync(fd);
     return true;
   } catch {
-    return true; // En entornos no Node, permitir la corrida
+    return false;
   }
 }
 
+/** Libera el lock del slot (si existe). */
 export function releaseLock(slotKey: string): void {
   try {
-    const lockFile = ".tmp/locks/collect:" + slotKey + ".lock";
-    const fs = require("fs"); // eslint-disable-line @typescript-eslint/no-require-imports
-    try {
-      fs.flockSync(fs.openSync(lockFile, "r"), "LOCK_UN");
-    } catch {}
-    try {
-      fs.unlinkSync(lockFile);
-    } catch {}
-  } catch {}
+    unlinkSync(lockPath(slotKey));
+  } catch {
+    // El lock no existía o ya lo liberó otro proceso.
+  }
 }

@@ -458,8 +458,8 @@ Si el CI de `main` se rompe después de cerrar una fase, la fase vuelve a "en cu
 ## 10. Checklist de producción (F10)
 
 - [ ] Login admin con cookie firmada, TTL y rate limit probados.
-- [ ] `POST /api/cron/collect` rechaza sin secreto (401) y acepta con secreto (200).
-- [ ] Dos invocaciones simultáneas: una procesa, la otra no duplica.
+- [x] `POST /api/cron/collect` rechaza sin secreto (401) y acepta con secreto (200) (2026-12-10: `tests/unit/cron-collect-route.test.ts` — 401 sin header/incorrecto/sin Bearer, 200 con Bearer correcto, 503 sin `CRON_SECRET`; sin fallback, comparación constante).
+- [x] Dos invocaciones simultáneas: una procesa, la otra no duplica (2026-12-10: lock por slot con archivo `wx` en `scripts/lock.ts` + test `tests/unit/lock.test.ts`; segunda línea de defensa = idempotencia `(job, slotKey)` con índice único en `runs`).
 - [ ] Secretos: `grep` de patrones en repo y bundle del cliente ⇒ 0.
 - [ ] SSRF: IP privada, metadata endpoint y redirección fuera de allowlist rechazadas.
 - [ ] XSS: HTML externo sanitizado; test con `<img onerror>`.
