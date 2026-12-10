@@ -1,3 +1,5 @@
+import { safeExternalUrl, sanitizeExternalText } from "@/lib/security/external-content";
+
 import { BaseAdapter, type AdapterConfig } from "../base-adapter";
 import { toEpochMs } from "../normalizer";
 import type { FetchContext, NormalizedDraft, RawDocument } from "../types";
@@ -154,9 +156,12 @@ export class HtmlAdapter extends BaseAdapter {
 
   protected toNormalized(doc: RawDocument): NormalizedDraft {
     const block = doc.body;
-    const title = selectText(block, this.selectors.title) ?? "(sin título)";
-    const link = selectLink(block, this.selectors.link);
-    const summary = this.selectors.summary ? selectText(block, this.selectors.summary) : undefined;
+    const title =
+      sanitizeExternalText(selectText(block, this.selectors.title) ?? "") || "(sin título)";
+    const link = safeExternalUrl(selectLink(block, this.selectors.link)) ?? undefined;
+    const summary = this.selectors.summary
+      ? sanitizeExternalText(selectText(block, this.selectors.summary) ?? "") || undefined
+      : undefined;
     const dateRaw = this.selectors.date
       ? this.selectors.dateAttr
         ? selectAttr(block, this.selectors.date, this.selectors.dateAttr)
