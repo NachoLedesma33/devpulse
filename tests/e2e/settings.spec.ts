@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("sin sesión, Ajustes bloquea el acceso y deriva al login", async ({ page }) => {
+test("sin sesión, Ajustes muestra demo de solo lectura sin login", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -11,11 +11,8 @@ test("sin sesión, Ajustes bloquea el acceso y deriva al login", async ({ page }
 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ajustes");
-  await expect(page.getByText("Necesitás sesión de administrador")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Ingresar" })).toHaveAttribute(
-    "href",
-    "/settings/login",
-  );
+  await expect(page.getByText("Ajustes desactivados en la demo")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Ingresar" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
   await expect(page.getByText("En construcción")).toHaveCount(0);
   expect(errors).toEqual([]);

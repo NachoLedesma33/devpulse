@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +14,7 @@ import { LogoutButton, SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = {
   title: "Ajustes",
-  description: "Preferencias del radar: retención del historial. Requiere sesión de administrador.",
+  description: "Preferencias del radar: retención del historial. Solo lectura en la demo pública.",
   robots: { index: false, follow: false },
 };
 
@@ -33,22 +31,18 @@ async function SettingsBody() {
         <header className="mb-6 flex flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Ajustes</h1>
           <p className="text-muted-foreground max-w-prose text-sm leading-relaxed">
-            Los ajustes del radar solo se pueden ver y cambiar con sesión de administrador.
+            La app es abierta para lectura; los ajustes no se editan desde la web en esta demo.
           </p>
         </header>
         <Card>
           <CardHeader>
-            <CardTitle>Necesitás sesión de administrador</CardTitle>
+            <CardTitle>Ajustes desactivados en la demo</CardTitle>
             <CardDescription>
-              Ingresá con la contraseña de administrador para configurar la retención del historial.
+              Solo lectura pública. Cambiar ajustes requiere acceso interno al servidor (scripts y
+              tareas programadas), no disponible desde el navegador.
             </CardDescription>
           </CardHeader>
         </Card>
-        <div className="mt-6">
-          <Button asChild>
-            <Link href="/settings/login">Ingresar</Link>
-          </Button>
-        </div>
       </section>
     );
   }
