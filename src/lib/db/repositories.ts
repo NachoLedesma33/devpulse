@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, like, lt, lte, ne, or, sql } from "drizzle-orm";
 
 import type { Db } from "./client";
 import {
@@ -289,8 +289,50 @@ export async function getEntityByKey(
   return row;
 }
 
+export interface EntityFilters {
+  platformId?: string | undefined;
+  entityType?: string | undefined;
+  query?: string | undefined;
+  limit?: number | undefined;
+  offset?: number | undefined;
+}
+
+export interface EntityWithPlatform {
+  entity: Entity;
+  platform: Platform;
+}
+
+export async function searchEntities(
+  db: Db,
+  filters: EntityFilters = {},
+): Promise<EntityWithPlatform[]> {
+  const { platformId, entityType, query, limit = 50, offset = 0 } = filters;
+  const where = [];
+  if (platformId) where.push(eq(entities.platformId, platformId));
+  if (entityType) where.push(eq(entities.entityType, entityType));
+  if (query?.trim()) where.push(like(entities.externalKey, `%${query.trim()}%`));
+
+  return db
+    .select({ entity: entities, platform: platforms })
+    .from(entities)
+    .innerJoin(platforms, eq(entities.platformId, platforms.id))
+    .where(where.length > 0 ? and(...where) : undefined)
+    .orderBy(desc(entities.lastSeenAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function listEntityTypes(db: Db): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ entityType: entities.entityType })
+    .from(entities)
+    .orderBy(entities.entityType);
+  return rows.map((row) => row.entityType);
+}
+
 export interface ChangeFilters {
   platformId?: string | undefined;
+  entityId?: string | undefined;
   changeType?: ChangeType | undefined;
   severity?: Severity | undefined;
   /** Desde (epoch ms, inclusive). */
@@ -310,9 +352,10 @@ export async function searchChanges(
   db: Db,
   filters: ChangeFilters = {},
 ): Promise<ChangeWithEntity[]> {
-  const { platformId, changeType, severity, from, to, limit = 50 } = filters;
+  const { platformId, entityId, changeType, severity, from, to, limit = 50 } = filters;
   const where = [];
   if (platformId) where.push(eq(entities.platformId, platformId));
+  if (entityId) where.push(eq(changes.entityId, entityId));
   if (changeType) where.push(eq(changes.changeType, changeType));
   if (severity) where.push(eq(changes.severity, severity));
   if (from !== undefined) where.push(gte(changes.detectedAt, new Date(from)));

@@ -72,6 +72,12 @@ export const PAGE_SEO = {
     description:
       "Transparencia total: qué fuentes monitorea DevPulse, cada cuánto y con qué resultado en la última corrida.",
   },
+  history: {
+    path: "/history",
+    title: "Historial de cambios",
+    description:
+      "Archivo completo de cambios por herramienta o modelo: línea de tiempo de precios, versiones y capacidades.",
+  },
 } as const satisfies Record<string, PageSeo>;
 
 /** Metadata con canonical, OpenGraph y Twitter derivados de `path`. */
