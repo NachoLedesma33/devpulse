@@ -18,9 +18,11 @@ import { fetchUrl } from "@/lib/collectors/http";
 import type { FetchContext, SourceAdapter } from "@/lib/collectors/types";
 import * as schema from "@/lib/db/schema";
 import { seedCatalog } from "@/lib/db/seed";
+import { getRetentionDays } from "@/lib/db/settings";
 import { projectModels } from "@/lib/models/projection";
 import { detectRetirements } from "@/lib/models/retirement";
 import { projectReleases } from "@/lib/releases/projection";
+import { runRetention } from "@/lib/retention/cleanup";
 
 /**
  * Herramientas de operación del gate F2 (no forman parte del runtime de Next):
@@ -215,6 +217,14 @@ async function detect(db: Db): Promise<void> {
   console.log(`entidades=${entities.length} cambios_nuevos=${inserted} sin_cambio=${skipped}`);
 }
 
+async function retention(db: Db): Promise<void> {
+  const days = await getRetentionDays(db);
+  const result = await runRetention(db, { days });
+  console.log(
+    `retención días=${days} corte=${result.cutoff.toISOString()} cambios=${result.deletedChanges} snapshots=${result.deletedSnapshots} corridas=${result.deletedRuns}`,
+  );
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2];
   const { db } = await openDb();
@@ -224,8 +234,10 @@ async function main(): Promise<void> {
     await detect(db);
   } else if (command === "inspect") {
     await inspect(db);
+  } else if (command === "retention") {
+    await retention(db);
   } else {
-    console.error("Uso: devpulse.ts <collect|detect|inspect> [flags]");
+    console.error("Uso: devpulse.ts <collect|detect|inspect|retention> [flags]");
     process.exitCode = 1;
   }
 }
