@@ -8,7 +8,9 @@ import {
   platforms,
   promotions,
   releases,
+  runs,
   snapshots,
+  sources,
   type Change,
   type ChangeType,
   type Entity,
@@ -16,8 +18,10 @@ import {
   type Platform,
   type Promotion,
   type Release,
+  type Run,
   type Severity,
   type Snapshot,
+  type Source,
 } from "./schema";
 
 /**
@@ -348,4 +352,42 @@ export async function getChangeDetail(db: Db, id: string): Promise<ChangeDetail 
     .from(snapshots)
     .where(eq(snapshots.id, row.change.snapshotId));
   return { ...row, snapshot };
+}
+
+export interface SourceWithPlatform {
+  source: Source;
+  platform: Platform;
+}
+
+export async function listSourcesWithPlatform(db: Db): Promise<SourceWithPlatform[]> {
+  return db
+    .select({ source: sources, platform: platforms })
+    .from(sources)
+    .innerJoin(platforms, eq(sources.platformId, platforms.id))
+    .orderBy(sources.id);
+}
+
+export interface ListRecentRunsOptions {
+  job?: string;
+  limit?: number;
+}
+
+export async function listRecentRuns(db: Db, options: ListRecentRunsOptions = {}): Promise<Run[]> {
+  const { job, limit = 20 } = options;
+  return db
+    .select()
+    .from(runs)
+    .where(job ? eq(runs.job, job) : undefined)
+    .orderBy(desc(runs.startedAt))
+    .limit(limit);
+}
+
+export async function getLatestSourceRun(db: Db, sourceId: string): Promise<Run | undefined> {
+  const [row] = await db
+    .select()
+    .from(runs)
+    .where(eq(runs.job, `collect:${sourceId}`))
+    .orderBy(desc(runs.startedAt))
+    .limit(1);
+  return row;
 }

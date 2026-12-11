@@ -13,6 +13,7 @@ import {
   models,
   platforms,
   releases,
+  runs,
   snapshots,
   sources,
 } from "@/lib/db/schema";
@@ -20,11 +21,14 @@ import {
   getChange,
   getChangeDetail,
   getEntityByKey,
+  getLatestSourceRun,
   getModel,
   listModels,
   listPlatforms,
   listRecentChanges,
+  listRecentRuns,
   listReleases,
+  listSourcesWithPlatform,
   searchChanges,
 } from "@/lib/db/repositories";
 
@@ -119,6 +123,41 @@ describe("repositorios de lectura (F1-10)", () => {
         publishedAt: t(2),
       },
     ]);
+
+    await db.insert(runs).values([
+      {
+        id: "run-old",
+        job: "collect:s1",
+        slotKey: "slot-1",
+        startedAt: t(3),
+        finishedAt: t(3),
+        status: "success",
+        itemsFetched: 10,
+        changesDetected: 1,
+      },
+      {
+        id: "run-new",
+        job: "collect:s1",
+        slotKey: "slot-2",
+        startedAt: t(7),
+        finishedAt: t(7),
+        status: "error",
+        itemsFetched: 0,
+        changesDetected: 0,
+        errorCode: "FETCH_FAILED",
+        errorMessage: "boom",
+      },
+      {
+        id: "run-retention",
+        job: "retention",
+        slotKey: "slot-3",
+        startedAt: t(8),
+        finishedAt: t(8),
+        status: "success",
+        itemsFetched: 2,
+        changesDetected: 0,
+      },
+    ]);
   });
 
   afterAll(() => {
@@ -189,5 +228,32 @@ describe("repositorios de lectura (F1-10)", () => {
     expect(await getChangeDetail(db, "missing")).toBeUndefined();
 
     expect((await listPlatforms(db)).map((p) => p.id)).toEqual(["p1"]);
+  });
+
+  it("listSourcesWithPlatform une fuentes con su plataforma", async () => {
+    const rows = await listSourcesWithPlatform(db);
+    expect(rows.map((r) => r.source.id)).toEqual(["s1"]);
+    expect(rows[0]?.platform.id).toBe("p1");
+    expect(rows[0]?.source.kind).toBe("github_release");
+  });
+
+  it("getLatestSourceRun devuelve la corrida más nueva de collect:<sourceId>", async () => {
+    const latest = await getLatestSourceRun(db, "s1");
+    expect(latest?.id).toBe("run-new");
+    expect(latest?.status).toBe("error");
+    expect(await getLatestSourceRun(db, "missing")).toBeUndefined();
+  });
+
+  it("listRecentRuns ordena desc, filtra por job y respeta limit", async () => {
+    expect((await listRecentRuns(db)).map((r) => r.id)).toEqual([
+      "run-retention",
+      "run-new",
+      "run-old",
+    ]);
+    expect((await listRecentRuns(db, { job: "collect:s1" })).map((r) => r.id)).toEqual([
+      "run-new",
+      "run-old",
+    ]);
+    expect((await listRecentRuns(db, { limit: 1 })).map((r) => r.id)).toEqual(["run-retention"]);
   });
 });

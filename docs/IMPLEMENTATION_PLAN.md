@@ -84,6 +84,7 @@ F0 arquitectura y esqueleto
                           └─> F8 automatización (GH Actions)
                                └─> F9 intelligence engine
                                     └─> F10 seguridad, SEO, performance
+                                          └─> F11 secciones pendientes (fuentes → historial → ajustes)
 ```
 
 F4, F5 y F6 pueden ir en cualquier orden después de F3. F7 requiere F5 o F6 con datos reales. F9 requiere F7 (necesita resúmenes que mejorar).
@@ -357,6 +358,54 @@ npx axe http://localhost:3000/feed    # o test Playwright con axe-core
 | F10-10 | Actions fijadas a SHA      | Todos los `uses:` con SHA + comentario de versión                                                                    |
 
 **Gate F10:** checklist de producción completo (ver `GITHUB_CI_QUALITY_GATES.md` §7), Lighthouse en CI, runbook escrito, restore probado.
+
+---
+
+## Fase 11 — Secciones pendientes (Fuentes, Historial, Ajustes)
+
+Los placeholders de `/history`, `/sources` y `/settings` (creados post-F10, con `noindex` y fuera de `PAGE_SEO`/sitemap) dejan de ser «En construcción» en esta fase. Es fase **post-MVP**: no bloquea el corte del MVP ni el uso actual. Orden obligatorio **Fuentes → Historial → Ajustes**: va de menor a mayor riesgo (dato ya cargado y solo lectura → lectura con detalle nuevo → escritura con sesión admin).
+
+Reglas de la fase:
+
+- Un PR por tarjeta, merge por squash con CI verde (anti-patrón 3: nada de mezclar tarjetas).
+- Reutilizar repositorios y componentes existentes antes de crear nuevos; si falta un repo, se crea solo el mínimo para la tarjeta.
+- Estados vacío/error siguiendo el patrón de las secciones actuales (`EmptyState`/`ErrorState`/`Skeleton`); un error de DB nunca se muestra como lista vacía (anti-patrón 6).
+- Al indexar una sección pública (`sources`, `history`), agregarla a `PAGE_SEO` en `src/seo.ts` (alimenta metadata y sitemap) y sacar el `noindex` del placeholder. `settings` queda siempre `noindex`, fuera de `PAGE_SEO`.
+- Cada tarjeta cierra con gates locales + CI (quality + e2e) y actualización de `docs/STATUS.md` si el formato de la fase lo exige.
+
+### Fuentes — transparencia de origen (`/sources`)
+
+Datos ya existentes, sin cambio de schema: tabla `sources` (`kind`, `url`, `intervalMinutes`, `enabled`, `lastSuccessAt`, `lastStatus`, `platformId`) y tabla `runs` (`job`, `slotKey`, `startedAt`, `finishedAt`, `status`, `itemsFetched`, `changesDetected`, `errorCode`, `errorMessage`). Hoy no hay ningún repositorio que las exponga para UI.
+
+| ID     | Tarea                              | Aceptación                                                                                                                                                                        |
+| ------ | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F11-01 | Repositorios de fuentes y corridas | `listSources` (con plataforma) y última corrida por fuente/jobs recientes en `repositories.ts`; test unitario con DB en memoria                                                   |
+| F11-02 | Página real de Fuentes             | Reemplaza el placeholder: tabla/lista de fuentes (nombre, tipo, URL, intervalo, activa), último estado y última corrida con fecha relativa; estado de error visible, nunca oculto |
+| F11-03 | SEO de Fuentes                     | Entrada en `PAGE_SEO`, metadata vía `pageMetadata`, sitemap incluye `/sources`; e2e verifica título y contenido principal                                                         |
+
+### Historial — línea de tiempo por entidad (`/history`)
+
+Base reutilizable: `getEntity`/`getEntityByKey`, `listEntitySnapshots` (del más viejo al más nuevo), `getChange`/`getChangeDetail`. `searchChanges` filtra por plataforma/tipo/severidad/rango, pero **no por entidad**: ese filtro es parte de esta fase, no se asume existente.
+
+| ID     | Tarea                                | Aceptación                                                                                                                                                                                                             |
+| ------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F11-04 | Repositorio de historial por entidad | Filtro por `entityId` en cambios (extender `ChangeFilters` o repo nuevo) + búsqueda/listado de entidades por tipo, plataforma y texto, paginado; tests unitarios                                                       |
+| F11-05 | Página real de Historial             | Reemplaza el placeholder: buscador de entidades → línea de tiempo cronológica de cambios (tipo, severidad, fecha) con link al detalle existente del cambio; snapshots resumidos (qué cambió), nunca payload JSON crudo |
+| F11-06 | SEO de Historial                     | Entrada en `PAGE_SEO` y sitemap para el listado; detalle por entidad con metadata propia; e2e cubre búsqueda sin resultados y entidad sin cambios                                                                      |
+
+### Ajustes — preferencias del radar (`/settings`, solo admin)
+
+Lo más grande y lo último. Ya existe en backend: `POST /api/admin/login`, `/logout`, `GET /api/admin/session` (F10-01/02) y tabla `settings` (`key` PK, `value` JSON, `updatedAt`) en el schema. Falta **todo** lo demás: UI de login, repositorio, claves permitidas y un invocador de `runRetention` (`src/lib/retention/cleanup.ts`, implementada y testeada, hoy sin caller en ningún lado).
+
+| ID     | Tarea                              | Aceptación                                                                                                                                                                                                   |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| F11-07 | UI de login admin                  | Página de login (form → `POST /api/admin/login` existente) con manejo de 401 y 429 (`Retry-After`); redirige a `/settings` al entrar; test e2e del flujo inválido                                            |
+| F11-08 | Repositorio y claves de `settings` | `getSetting`/`setSetting` con allowlist cerrada de claves validada con Zod (p. ej. días de retención); valor ausente ⇒ default explícito, nunca error silencioso                                             |
+| F11-09 | Mutaciones protegidas              | Editar ajustes exige sesión admin + verificación de `Origin` (patrón F10-02); sin sesión ⇒ 401/403; escritura registrada con `updatedAt`                                                                     |
+| F11-10 | Cableado de retención              | `runRetention` invocada desde script/workflow programado (no desde Vercel), con días leídos de `settings`; corrida visible en `runs`; cierra el ítem de retención del checklist de producción (Gate F10 §10) |
+| F11-11 | Página real de Ajustes             | Reemplaza el placeholder: muestra sesión activa, edita solo claves de la allowlist, botón de logout; sigue `noindex` y fuera de `PAGE_SEO`/sitemap; e2e verifica bloqueo sin sesión                          |
+
+**Gate F11:** las tres rutas sin placeholders ni 404; `/sources` e `/history` en sitemap; `/settings` inalcanzable sin sesión y siempre `noindex`; retención corriendo por schedule con evidencia en `runs`; `runRetention` ya no es código huérfano.
 
 ---
 
