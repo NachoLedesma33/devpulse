@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { BackgroundRippleEffect } from "@/components/ui/background-ripple-effect";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PAGE_SEO, pageMetadata } from "@/seo";
@@ -38,41 +39,48 @@ const SECTIONS = [
 
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 py-24">
-      <p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
-        Radar del ecosistema de IA
-      </p>
-      <h1 className="text-4xl font-semibold tracking-tight">DevPulse</h1>
-      <p className="text-muted-foreground max-w-prose text-base leading-relaxed">
-        Inteligencia sobre el ecosistema de herramientas de desarrollo con IA. Detecta qué cambió,
-        conserva el historial y envía un resumen cuando lo pedís.
-      </p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {SECTIONS.map((section) => (
-          <Card key={section.href}>
-            <CardHeader>
-              <CardTitle>
-                <Link className="hover:underline" href={section.href}>
-                  {section.title}
-                </Link>
-              </CardTitle>
-              <CardDescription>{section.description}</CardDescription>
-            </CardHeader>
-          </Card>
-        ))}
+    <>
+      <div aria-hidden="true" className="fixed inset-0 z-0 overflow-hidden">
+        <BackgroundRippleEffect />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button asChild>
-          <Link href="/feed">Ir al feed</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <a href="https://github.com/NachoLedesma33/devpulse" rel="noreferrer" target="_blank">
-            Ver repositorio
-            <ExternalLink aria-hidden="true" />
-          </a>
-        </Button>
-      </div>
-      <ThemeSwitcher />
-    </main>
+      <main className="pointer-events-none relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 py-24">
+        <p className="text-muted-foreground font-mono text-xs tracking-widest uppercase">
+          Radar del ecosistema de IA
+        </p>
+        <h1 className="text-4xl font-semibold tracking-tight">DevPulse</h1>
+        <p className="text-muted-foreground max-w-prose text-base leading-relaxed">
+          Inteligencia sobre el ecosistema de herramientas de desarrollo con IA. Detecta qué cambió,
+          conserva el historial y envía un resumen cuando lo pedís.
+        </p>
+        <div className="pointer-events-auto grid gap-4 sm:grid-cols-2">
+          {SECTIONS.map((section) => (
+            <Card key={section.href}>
+              <CardHeader>
+                <CardTitle>
+                  <Link className="hover:underline" href={section.href}>
+                    {section.title}
+                  </Link>
+                </CardTitle>
+                <CardDescription>{section.description}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </div>
+        <div className="pointer-events-auto flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link href="/feed">Ir al feed</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="https://github.com/NachoLedesma33/devpulse" rel="noreferrer" target="_blank">
+              Ver repositorio
+              <ExternalLink aria-hidden="true" />
+            </a>
+          </Button>
+        </div>
+        <div className="pointer-events-auto">
+          <ThemeSwitcher />
+        </div>
+      </main>
+    </>
   );
 }
