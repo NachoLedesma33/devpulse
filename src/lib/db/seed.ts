@@ -7,6 +7,8 @@ import { platforms, sources, type NewPlatform, type NewSource } from "./schema";
  *   - opencode-releases  → GET api.github.com/sst/opencode/releases   200, JSON `tag_name` (v2.4.6)
  *   - opencode-changelog → GET opencode.ai/changelog.xml              200, RSS `application/rss+xml` (v2.4.6, 30 ítems)
  *   - ollama-releases    → GET api.github.com/ollama/ollama/releases  200, JSON `tag_name`
+ *   - claude-code-releases → GET api.github.com/anthropics/claude-code/releases 200, `tag_name` v2.x (gate 2026-12-11)
+ *   - codex-releases     → GET api.github.com/openai/codex/releases     200, `tag_name` rust-v0.x (gate 2026-12-11); `per_page=5` porque cada release con assets pesa ~330 KB y 30 superan el cap de 2 MB
  * `enabled: false` = pendiente (ver comentario en la fuente).
  */
 export const PLATFORM_SEEDS: NewPlatform[] = [
@@ -88,12 +90,30 @@ export const SOURCE_SEEDS: NewSource[] = [
     intervalMinutes: 30,
     enabled: true,
   },
+  {
+    id: "claude-code-releases",
+    platformId: "anthropic",
+    kind: "github_release",
+    url: "https://api.github.com/repos/anthropics/claude-code/releases",
+    intervalMinutes: 30,
+    enabled: true,
+  },
+  {
+    id: "codex-releases",
+    platformId: "openai",
+    kind: "github_release",
+    url: "https://api.github.com/repos/openai/codex/releases?per_page=5",
+    intervalMinutes: 30,
+    enabled: true,
+  },
 ];
 
 /**
  * Fuentes pendientes de gate/adaptador (documentadas, no insertadas):
  *   - OpenCode Zen: catálogo JS-only → postergado (SDD §5.2).
- *   - Cursor / Windsurf / Claude Code / Codex: changelog HTML/RSS sin gate verificado.
+ *   - Cursor / Windsurf: changelog HTML/RSS sin gate verificado.
+ *   - Gemini CLI (google-gemini/gemini-cli): gate OK pero publica nightlies
+ *     diarios que encabezan el feed; falta decidir filtro de prereleases.
  *   - OpenRouter modelos: gate curl OK, falta adaptador `model_catalog`
  *     (cuando exista, quitar `enabled:false` arriba).
  */
