@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import type { Db } from "@/lib/db/client";
-import { runs } from "@/lib/db/schema";
+import { runs, sources } from "@/lib/db/schema";
 
 import { detectAndPersistChanges } from "../changes/flow";
 import { persistDocuments } from "./ingest";
@@ -121,6 +121,11 @@ export async function runCollection(params: RunCollectionParams): Promise<RunCol
       })
       .where(eq(runs.id, runId));
 
+    await db
+      .update(sources)
+      .set({ lastStatus: "success", lastSuccessAt: new Date(finished) })
+      .where(eq(sources.id, source.id));
+
     return {
       runId,
       status: "success",
@@ -142,6 +147,8 @@ export async function runCollection(params: RunCollectionParams): Promise<RunCol
         errorMessage: toErrorMessage(error),
       })
       .where(eq(runs.id, runId));
+
+    await db.update(sources).set({ lastStatus: "error" }).where(eq(sources.id, source.id));
 
     return {
       runId,
