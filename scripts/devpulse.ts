@@ -22,6 +22,7 @@ import { getRetentionDays } from "@/lib/db/settings";
 import { projectModels } from "@/lib/models/projection";
 import { detectRetirements } from "@/lib/models/retirement";
 import { projectReleases } from "@/lib/releases/projection";
+import { reconcileSources } from "@/lib/reconciliation/stale";
 import { runRetention } from "@/lib/retention/cleanup";
 
 /**
@@ -225,6 +226,19 @@ async function retention(db: Db): Promise<void> {
   );
 }
 
+async function reconcile(db: Db): Promise<number> {
+  const result = await reconcileSources(db);
+  for (const stale of result.stale) {
+    console.log(
+      `STALE ${stale.sourceId} reason=${stale.reason} lastSuccessAt=${stale.lastSuccessAt?.toISOString() ?? "sin registro"} ageMs=${stale.ageMs ?? "-"} thresholdMs=${stale.thresholdMs} lastStatus=${stale.lastStatus ?? "-"}`,
+    );
+  }
+  console.log(
+    `reconciliación checkedAt=${result.checkedAt.toISOString()} habilitadas=${result.totalEnabled} vencidas=${result.stale.length}`,
+  );
+  return result.stale.length;
+}
+
 async function main(): Promise<void> {
   const command = process.argv[2];
   const { db } = await openDb();
@@ -236,8 +250,10 @@ async function main(): Promise<void> {
     await inspect(db);
   } else if (command === "retention") {
     await retention(db);
+  } else if (command === "reconcile") {
+    process.exitCode = (await reconcile(db)) > 0 ? 1 : 0;
   } else {
-    console.error("Uso: devpulse.ts <collect|detect|inspect|retention> [flags]");
+    console.error("Uso: devpulse.ts <collect|detect|inspect|retention|reconcile> [flags]");
     process.exitCode = 1;
   }
 }

@@ -24,6 +24,7 @@
     "detect": "tsx scripts/devpulse.ts detect",
     "db:inspect": "tsx scripts/devpulse.ts inspect",
     "db:retention": "tsx scripts/devpulse.ts retention",
+    "db:reconcile": "tsx scripts/devpulse.ts reconcile",
     "db:backup": "tsx scripts/backup-restore.ts export",
     "db:restore": "tsx scripts/backup-restore.ts restore",
     "audit:secrets": "tsx scripts/audit-secrets.ts",

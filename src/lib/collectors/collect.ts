@@ -63,7 +63,9 @@ function toErrorMessage(error: unknown): string {
 
 export async function runCollection(params: RunCollectionParams): Promise<RunCollectionResult> {
   const { db, source, adapter, ctx, job, slotKey, now } = params;
-  const finished = params.finishedAt ?? Date.now();
+  // El fin se resuelve al completar (no al entrar): si no, la duración
+  // registrada en `runs` sería ~0 y F8-07 no podría medirse.
+  const finishedAt = (): number => params.finishedAt ?? Date.now();
 
   const [existing] = await db
     .select()
@@ -111,6 +113,7 @@ export async function runCollection(params: RunCollectionParams): Promise<RunCol
       changesDetected += detected.inserted;
     }
 
+    const finished = finishedAt();
     await db
       .update(runs)
       .set({
@@ -140,7 +143,7 @@ export async function runCollection(params: RunCollectionParams): Promise<RunCol
       .update(runs)
       .set({
         status: "error",
-        finishedAt: new Date(finished),
+        finishedAt: new Date(finishedAt()),
         itemsFetched: 0,
         changesDetected: 0,
         errorCode,
