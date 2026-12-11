@@ -1,0 +1,33 @@
+name: Retention
+
+# Limpieza de retención semanal (F11-10): `npm run db:retention` contra Turso.
+# Los días se leen de la tabla `settings` (clave `retentionDays`, editable en
+# /settings); la corrida queda registrada en `runs` con job=retention.
+# Secrets requeridos en el repo: TURSO_DATABASE_URL, TURSO_AUTH_TOKEN.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retention
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:retention
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
