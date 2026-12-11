@@ -457,16 +457,16 @@ Si el CI de `main` se rompe después de cerrar una fase, la fase vuelve a "en cu
 
 ## 10. Checklist de producción (F10)
 
-- [ ] Login admin con cookie firmada, TTL y rate limit probados.
+- [x] Login admin con cookie firmada, TTL y rate limit probados (2026-12-11: F10-01 en `tests/unit/admin-auth.test.ts` — HMAC-SHA256, TTL 8 h, 5 fallos/15 min; guardas en `tests/unit/admin-guard.test.ts`; UI en `tests/e2e/settings.spec.ts`).
 - [x] `POST /api/cron/collect` rechaza sin secreto (401) y acepta con secreto (200) (2026-12-10: `tests/unit/cron-collect-route.test.ts` — 401 sin header/incorrecto/sin Bearer, 200 con Bearer correcto, 503 sin `CRON_SECRET`; sin fallback, comparación constante).
 - [x] Dos invocaciones simultáneas: una procesa, la otra no duplica (2026-12-10: lock por slot con archivo `wx` en `scripts/lock.ts` + test `tests/unit/lock.test.ts`; segunda línea de defensa = idempotencia `(job, slotKey)` con índice único en `runs`).
-- [ ] Secretos: `grep` de patrones en repo y bundle del cliente ⇒ 0.
-- [ ] SSRF: IP privada, metadata endpoint y redirección fuera de allowlist rechazadas.
-- [ ] XSS: HTML externo sanitizado; test con `<img onerror>`.
-- [ ] Headers de seguridad presentes (`curl -I`).
-- [ ] Metadata y sitemap correctos; admin con `noindex`.
-- [ ] Lighthouse con datos sembrados, umbrales cumplidos.
-- [ ] Dependabot y CodeQL activos; 0 altas/críticas.
+- [x] Secretos: `grep` de patrones en repo y bundle del cliente ⇒ 0 (2026-12-11: F10-03 #45 — `scripts/audit-secrets.ts` + `tests/unit/secrets-audit.test.ts`; job `audit` de Security verde en CI).
+- [x] SSRF: IP privada, metadata endpoint y redirección fuera de allowlist rechazadas (2026-12-11: `tests/unit/security-xss-ssrf.test.ts` + `tests/unit/http-client.test.ts` — privadas directas, DNS rebinding, redirect a 169.254.169.254, >5 redirects).
+- [x] XSS: HTML externo sanitizado; test con `<img onerror>` (2026-12-11: `sanitizeExternalText` en `src/lib/security/external-content.ts`, aplicado por adaptadores RSS/HTML; suite F10-04 con handlers/script tags).
+- [x] Headers de seguridad presentes (`curl -I`) (2026-12-11: `tests/e2e/home.spec.ts` «security headers are present» — CSP, HSTS, nosniff, DENY, referrer/permissions policy, sin `X-Powered-By`).
+- [x] Metadata y sitemap correctos; admin con `noindex` (2026-12-11: `src/seo.ts` `PAGE_SEO`→sitemap + `tests/unit/seo.test.ts`; `/settings` y `/settings/login` con `noindex`, fuera de `PAGE_SEO` — F11-11).
+- [x] Lighthouse con datos sembrados, umbrales cumplidos (2026-12-11: job `lighthouse` de CI verde en `main` con los budgets medidos en F10-06; corridas del 2026-12-10/11 en `main`).
+- [x] Dependabot y CodeQL activos; 0 altas/críticas (2026-12-11: `.github/dependabot.yml` + `.github/workflows/security.yml`; workflows Security verdes en PRs y en `main`, `npm audit --omit=dev` sin hallazgos bloqueantes).
 - [x] Backup export/restore probado y fechado (2026-12-10: round-trip archivo→archivo en `tests/unit/backup-restore.test.ts`; comandos `npm run db:backup -- <archivo>` y `npm run db:restore -- <archivo> --force`, ver `scripts/backup-restore.ts`).
 - [x] Runbook escrito: cron caído, token caducado, DB caída, contraseña perdida (2026-12-10: `docs/RUNBOOK.md`, escenarios verificados contra el código; comando de hash admin probado).
 - [x] Actions fijadas a SHA (2026-12-10: todos los `uses:` de `ci.yml` y `security.yml` con SHA completo + comentario de versión — checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2, codeql-action v4.39.6; Dependabot `github-actions` mantiene los pins).
