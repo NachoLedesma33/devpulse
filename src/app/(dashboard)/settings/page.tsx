@@ -7,10 +7,10 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
-import { getRetentionDays } from "@/lib/db/settings";
+import { getNotificationSettings, getRetentionDays } from "@/lib/db/settings";
 import { ADMIN_SESSION_COOKIE, verifySession } from "@/lib/security/admin-auth";
 
-import { LogoutButton, SettingsForm } from "./settings-form";
+import { EmailPreviewButton, LogoutButton, SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = {
   title: "Ajustes",
@@ -48,9 +48,11 @@ async function SettingsBody() {
   }
 
   let retentionDays: Awaited<ReturnType<typeof getRetentionDays>> | undefined;
+  let notificationRecipient: string | null = null;
   let unavailable = false;
   try {
     retentionDays = await getRetentionDays(getDb());
+    notificationRecipient = (await getNotificationSettings(getDb())).recipient;
   } catch {
     unavailable = true;
   }
@@ -73,6 +75,9 @@ async function SettingsBody() {
       ) : (
         <div className="flex flex-col gap-6">
           <SettingsForm current={retentionDays} />
+          <div className="border-border border-t pt-6">
+            <EmailPreviewButton recipient={notificationRecipient} />
+          </div>
           <div className="border-border border-t pt-6">
             <LogoutButton />
           </div>

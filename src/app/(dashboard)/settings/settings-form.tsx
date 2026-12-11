@@ -101,3 +101,77 @@ export function LogoutButton() {
     </Button>
   );
 }
+
+interface PreviewResponse {
+  status?: string;
+  simulated?: boolean;
+  reports?: { skippedDuplicate?: boolean }[];
+  error?: string;
+}
+
+/** «Enviarme una prueba» (F7-07): dispara el resumen del período actual al destinatario configurado. */
+export function EmailPreviewButton({ recipient }: { recipient: string | null }) {
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [message, setMessage] = React.useState<string | null>(null);
+
+  async function onClick() {
+    setPending(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/email/preview", { method: "POST" });
+      const data = (await res.json().catch(() => null)) as PreviewResponse | null;
+      if (!res.ok) {
+        setError(data?.error ?? "No se pudo enviar la prueba.");
+        return;
+      }
+      if (data?.status === "empty") {
+        setMessage("Sin ítems para el período actual: no se envió nada.");
+        return;
+      }
+      if (data?.status === "failed") {
+        setError("La prueba falló; quedó registrada en el historial de notificaciones.");
+        return;
+      }
+      const count = data?.reports?.length ?? 0;
+      const duplicated = data?.reports?.some((report) => report.skippedDuplicate) ?? false;
+      const base = data?.simulated
+        ? `Prueba enviada en modo simulado (sin SMTP real): ${count} resumen(es).`
+        : `Prueba enviada a ${recipient ?? "tu correo"}: ${count} resumen(es).`;
+      setMessage(duplicated ? `${base} Este período ya había sido enviado; no se duplicó.` : base);
+    } catch {
+      setError("No se pudo contactar al servidor. Probá de nuevo.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-base font-semibold">Resumen por email</h2>
+        <p className="text-muted-foreground text-sm leading-relaxed">
+          {recipient
+            ? `Enviar una prueba del resumen del período actual a ${recipient}.`
+            : "Falta destinatario: configurá notificationRecipient (vía API admin) para poder enviar la prueba."}
+        </p>
+      </div>
+      {error ? (
+        <p className="text-destructive text-sm" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="text-primary text-sm" role="status">
+          {message}
+        </p>
+      ) : null}
+      <div>
+        <Button disabled={pending || !recipient} onClick={onClick} type="button" variant="outline">
+          {pending ? "Enviando…" : "Enviarme una prueba"}
+        </Button>
+      </div>
+    </div>
+  );
+}

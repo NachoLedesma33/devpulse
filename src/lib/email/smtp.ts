@@ -1,17 +1,17 @@
-/** Configuración SMTP por defecto (Gmail). */
-const defaultSmtp = {
-  host: "smtp.gmail.com",
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.GMAIL_USER ?? "",
-    pass: process.env.GMAIL_APP_PASSWORD ?? "",
-  },
-};
+import nodemailer from "nodemailer";
+
+/** Credenciales SMTP (Gmail App Password); SMTP_* canónico, GMAIL_* legacy. */
+function smtpAuth(): { user: string; pass: string } {
+  return {
+    user: process.env.SMTP_USER ?? process.env.GMAIL_USER ?? "",
+    pass: process.env.SMTP_APP_PASSWORD ?? process.env.GMAIL_APP_PASSWORD ?? "",
+  };
+}
 
 /** Indica si el transporte está configurado. */
 export function smtpConfigured(): boolean {
-  return !!(defaultSmtp.auth.user && defaultSmtp.auth.pass);
+  const auth = smtpAuth();
+  return !!(auth.user && auth.pass);
 }
 
 /** Modo simulado. */
@@ -43,15 +43,41 @@ export function createSimulatedTransport(): {
   };
 }
 
-/** Transporte SMTP real (fallback al simulado). */
-
+/** Transporte SMTP real vía nodemailer; sin credenciales o con LOCAL_EMAIL=1 cae al simulado. */
 export function createSmtpTransport(): ReturnType<typeof createSimulatedTransport> {
-  if (!smtpConfigured()) {
+  if (!smtpConfigured() || process.env.LOCAL_EMAIL === "1") {
     return createSimulatedTransport();
   }
-  // En producción real crearíamos: createTransport(defaultSmtp)
-  // Pero para evitar dependencias opcionales, regresamos simulado.
-  return createSimulatedTransport();
+  const auth = smtpAuth();
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth,
+  });
+  return {
+    send: async (params) => {
+      const info = await transporter.sendMail({
+        from: auth.user,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      });
+      return {
+        messageId: info.messageId,
+        accepted: Array.isArray(info.accepted) ? info.accepted.map(String) : [params.to],
+      };
+    },
+    test: async () => {
+      try {
+        await transporter.verify();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
 }
 
 /** Singleton de transporte. */
