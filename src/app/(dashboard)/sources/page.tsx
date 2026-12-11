@@ -16,6 +16,13 @@ import { formatDateTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.sources);
 
+function humanSourceUrl(url: string): string {
+  const github = url.match(/^https:\/\/api\.github\.com\/repos\/([^/]+)\/([^/]+)\/releases\/?$/);
+  if (github) return `https://github.com/${github[1]}/${github[2]}/releases`;
+  if (url === "https://openrouter.ai/api/v1/models") return "https://openrouter.ai/models";
+  return url;
+}
+
 function SourceRow({ row, latestRun }: { row: SourceWithPlatform; latestRun: Run | undefined }) {
   const { source, platform } = row;
 
@@ -67,7 +74,7 @@ function SourceRow({ row, latestRun }: { row: SourceWithPlatform; latestRun: Run
       <div className="mt-3">
         <a
           className="text-primary focus-visible:ring-ring rounded text-xs underline underline-offset-4 focus-visible:ring-2 focus-visible:outline-none"
-          href={source.url}
+          href={humanSourceUrl(source.url)}
           rel="noreferrer noopener"
           target="_blank"
         >
