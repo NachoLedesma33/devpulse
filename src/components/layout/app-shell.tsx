@@ -8,10 +8,10 @@ const NAV = [
   { href: "/models", label: "Modelos", ready: true },
   { href: "/releases", label: "Releases", ready: true },
   { href: "/promotions", label: "Promociones", ready: true },
-  { href: "/history", label: "Historial", ready: false },
+  { href: "/history", label: "Historial", ready: true },
   { href: "/analytics", label: "Analítica", ready: true },
-  { href: "/sources", label: "Fuentes", ready: false },
-  { href: "/settings", label: "Ajustes", ready: false },
+  { href: "/sources", label: "Fuentes", ready: true },
+  { href: "/settings", label: "Ajustes", ready: true },
 ] as const;
 
 /**
