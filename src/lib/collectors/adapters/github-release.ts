@@ -42,6 +42,13 @@ export class GithubReleaseAdapter extends BaseAdapter {
     if (res.status < 200 || res.status >= 300) {
       return [];
     }
+    if (res.truncated) {
+      // Un JSON truncado explota en el parse con un SyntaxError opaco y,
+      // peor, una lista parcial dropearía releases en silencio.
+      const error = new Error("Respuesta de releases truncada por maxBytes");
+      error.name = "TruncatedResponse";
+      throw error;
+    }
 
     const parsed = JSON.parse(res.body) as unknown;
     const items = Array.isArray(parsed) ? parsed : [parsed];
@@ -64,7 +71,8 @@ export class GithubReleaseAdapter extends BaseAdapter {
   protected toNormalized(doc: RawDocument): NormalizedDraft {
     const release = JSON.parse(doc.body) as GithubRelease;
     const tag = (release.tag_name ?? "").trim();
-    const version = tag.replace(/^v/i, "");
+    // Codex versiona como `rust-v0.177.1`: se conserva solo el número.
+    const version = tag.replace(/^[a-z]+-v/i, "v").replace(/^v/i, "");
     return {
       entityType: "release",
       externalKey: version || tag,

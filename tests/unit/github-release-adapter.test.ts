@@ -97,6 +97,22 @@ describe("GithubReleaseAdapter (F2-03)", () => {
     expect((await adapter.normalize(docs[0]!)).externalKey).toBe("1.0.0");
   });
 
+  it("tags con prefijo de canal (`rust-v0.177.1`, Codex) normalizan a solo el número", async () => {
+    const body = JSON.stringify([
+      {
+        tag_name: "rust-v0.177.1",
+        name: "0.177.1",
+        published_at: "2026-12-11T05:52:49Z",
+        html_url: "https://github.com/openai/codex/releases/tag/rust-v0.177.1",
+      },
+    ]);
+    const { adapter, ctx } = makeAdapter(body);
+    const docs = await adapter.fetch(ctx);
+    const doc = await adapter.normalize(docs[0]!);
+    expect(doc.externalKey).toBe("0.177.1");
+    expect(doc.fields).toMatchObject({ version: "0.177.1" });
+  });
+
   it("respuesta no 2xx no produce documentos", async () => {
     const adapter = new GithubReleaseAdapter({
       id: "opencode-releases",
@@ -118,5 +134,28 @@ describe("GithubReleaseAdapter (F2-03)", () => {
       }),
     };
     expect(await adapter.fetch(ctx)).toEqual([]);
+  });
+
+  it("respuesta truncada por maxBytes ⇒ error visible, no parseo de JSON parcial", async () => {
+    const adapter = new GithubReleaseAdapter({
+      id: "codex-releases",
+      kind: "github_release",
+      url: URL,
+    });
+    const ctx: FetchContext = {
+      allowlist: ["api.github.com"],
+      timeoutMs: 10_000,
+      maxBytes: 1024,
+      userAgent: "DevPulse/1.0",
+      now: new Date(),
+      fetch: async () => ({
+        status: 200,
+        headers: {},
+        body: '[{"tag_name": "rust-v0.177.1", "assets": [',
+        url: URL,
+        truncated: true,
+      }),
+    };
+    await expect(adapter.fetch(ctx)).rejects.toThrow(/truncada/);
   });
 });
