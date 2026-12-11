@@ -34,6 +34,10 @@ export const BackgroundRippleEffect = ({
       );
     };
     update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
@@ -91,8 +95,8 @@ const DivGrid = ({
   rows = 7,
   cols = 30,
   cellSize = 56,
-  borderColor = "#3f3f46",
-  fillColor = "rgba(14,165,233,0.3)",
+  borderColor = "var(--border)",
+  fillColor = "var(--accent)",
   clickedCell = null,
   onCellClick = () => {},
   interactive = true,
