@@ -29,3 +29,12 @@ export {
   type SummaryItem,
 } from "./summary";
 export { subjectFromReport, htmlFromReport, textFromReport, renderEmail } from "./templates";
+export {
+  deliverSummary,
+  getNotificationByChannelPeriod,
+  MAX_DELIVERY_ATTEMPTS,
+  NOTIFICATION_STATUSES,
+  type DeliverSummaryParams,
+  type DeliverSummaryResult,
+  type NotificationStatus,
+} from "./delivery";
