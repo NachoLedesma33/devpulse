@@ -1,125 +1,117 @@
 # DevPulse
 
-Inteligencia personal sobre el ecosistema de herramientas de desarrollo con IA: detecta qué cambió
-(modelos, precios, límites, releases, promociones), conserva el historial y manda un resumen cuando
-vos querés. No es un agregador de noticias: es un sistema de detección de cambios con evidencia.
+**El radar del ecosistema de IA para desarrollo.**
 
-**Estado:** Fase 0 (arquitectura y esqueleto) casi cerrada. Stack, CI, protección de `main`, entorno
-validado, headers de seguridad, estructura de capas y configuración de OpenCode ya están en pie. Las
-features de producto arrancan en Fase 1 según el plan.
+Detecta qué cambió —modelos nuevos, precios, límites, releases, promociones— y te lo muestra
+ordenado, con la evidencia a un clic. Sin que tengas que revisar diez sitios todos los días.
 
----
-
-## Requisitos
-
-- **Node 22+** (CI usa Node 22; probado también en 24) y npm.
-- Navegador de Playwright para los e2e: `npx playwright install chromium`.
-- Cuentas/valores externos solo cuando la fase los necesita: Turso (base de datos), GitHub PAT de
-  lectura (recolección), Gmail con 2FA + App Password (email). Los detalles están en `.env.example`.
+> 🚀 **Demo en vivo:** `[LINK_A_LA_DEMO]` <!-- reemplazar por la URL pública de Vercel -->
 
 ---
 
-## Puesta en marcha (local)
+## El problema
+
+El ecosistema de herramientas de IA cambia **todos los días**: un modelo baja de precio, otro
+desaparece del catálogo, una herramienta publica una versión nueva, un plan gratuito suma límites.
+Seguir ese ritmo a mano lleva horas… y aun así siempre hay algo que se te escapa.
+
+## Qué es DevPulse
+
+DevPulse monitorea fuentes públicas de herramientas y modelos de IA, compara cada publicación
+contra la anterior y registra cada cambio con **fecha, nivel de importancia y enlace a la fuente**.
+No es un agregador de noticias: es un sistema de detección de cambios verificables.
+
+- 🔁 **Recolecta cada 30 minutos** desde fuentes públicas: releases de GitHub, feeds RSS y
+  catálogos públicos de modelos.
+- 🔍 **Compara y clasifica**: cada cambio se guarda con su severidad (crítico → informativo) y
+  la explicación de qué cambió.
+- 🧾 **Siempre con evidencia**: cada detección enlaza a la fuente original. Nada de "dijeron por
+  ahí".
+
+## ¿Para quién es?
+
+- Desarrolladores que eligen herramientas y modelos semana a semana.
+- Equipos que necesitan saber si el precio de su proveedor cambió, sin enterarse por la factura.
+- Curiosos del ecosistema que quieren ver cómo se mueve, todo junto y en un solo lugar.
+
+## Qué podés explorar
+
+| Sección         | Qué muestra                                                             |
+| --------------- | ----------------------------------------------------------------------- |
+| **Feed**        | Los últimos cambios detectados, ordenados por fecha y severidad         |
+| **Modelos**     | Catálogo con precios, ventana de contexto y capacidades                 |
+| **Comparar**    | Dos modelos lado a lado: precio, contexto y capacidades                 |
+| **Releases**    | Últimas versiones publicadas por las herramientas monitoreadas          |
+| **Promociones** | Ofertas, planes gratuitos y cambios de precio vigentes o próximos       |
+| **Analítica**   | Tendencias: qué tipo de cambios dominan y cómo evoluciona el ecosistema |
+
+## Ejemplos de lo que detecta
+
+- El precio de un modelo sube (o baja) de un día para el otro.
+- Un modelo nuevo entra al catálogo, o uno conocido deja de estar disponible.
+- Una herramienta publica una nueva versión con notas de cambios.
+- Aparece una promoción o un plan gratuito con límites nuevos.
+
+## Estado del proyecto
+
+En desarrollo activo. Ya recolecta de fuentes reales y muestra el historial completo de cambios
+detectados. Las próximas secciones (historial detallado por entidad, transparencia de fuentes y
+ajustes del radar) están en construcción.
+
+---
+
+## Para desarrolladores
+
+Stack: **Next.js (App Router) · TypeScript · Tailwind + shadcn/ui · Drizzle + Turso/libSQL ·
+GitHub Actions · Vercel**. Sin backend separado ni procesos permanentes: la recolección corre
+programada en GitHub Actions cada 30 minutos y la web se sirve desde Vercel.
+
+### Puesta en marcha (local)
 
 ```bash
 npm ci
-cp .env.example .env.local       # completar valores; .env.local está gitignored
-mkdir -p .tmp                    # base libSQL local (file:./.tmp/dev.db)
-npm run dev                      # http://localhost:3000
+cp .env.example .env.local   # completar valores; .env.local está gitignored
+mkdir -p .tmp                # base libSQL local (file:./.tmp/dev.db)
+npm run dev                  # http://localhost:3000
 ```
 
-Sin `.env.local` la app **compila** igual (la validación de entorno es perezosa; ver
-`src/config/env.ts`), pero cualquier ruta que necesite la base o el correo fallará con un mensaje
-que nombra la variable faltante. Para correr todo el gate local hace falta completar las requeridas.
+Sin `.env.local` la app compila igual (la validación de entorno es perezosa), pero las rutas que
+necesitan la base fallarán nombrando la variable faltante.
 
----
+### Comandos clave
 
-## Comandos
+| Comando              | Qué hace                                                      |
+| -------------------- | ------------------------------------------------------------- |
+| `npm run dev`        | Servidor de desarrollo (Turbopack)                            |
+| `npm run collect`    | Corre una recolección completa contra las fuentes             |
+| `npm run db:inspect` | Conteos y últimos snapshots de la base                        |
+| `npm run db:backup`  | Exporta la base a JSON (con fecha)                            |
+| `npm run verify`     | Gate principal: formato, lint, tipos, tests unitarios y build |
+| `npm run test:e2e`   | Tests end-to-end con Playwright                               |
 
-| Comando             | Qué hace                                                               |
-| ------------------- | ---------------------------------------------------------------------- |
-| `npm run dev`       | Servidor de desarrollo (Turbopack).                                    |
-| `npm run build`     | Build de producción.                                                   |
-| `npm start`         | Sirve el build en el puerto 3000.                                      |
-| `npm run verify`    | format:check + lint + typecheck + unit + build. **El gate principal.** |
-| `npm run test:unit` | Tests unitarios (Vitest).                                              |
-| `npm run test:e2e`  | e2e (Playwright) contra `next build && next start` en el puerto 3100.  |
-| `npm run lint`      | ESLint (incluye el lint de fronteras de capas, ADR-001).               |
-| `npm run format`    | Prettier `--write` sobre el repo.                                      |
-| `npm run typecheck` | `tsc --noEmit`.                                                        |
-
-Gate completo antes de un PR:
-
-```bash
-npm run verify && npm run test:e2e
-```
-
----
-
-## Stack
-
-Next.js (App Router) · TypeScript estricto · Tailwind + shadcn/ui · Drizzle + Turso/libSQL · Motion ·
-Recharts · Zod · Vitest + Playwright · GitHub Actions · Vercel Hobby.
-
-Monolito modular con capas **`app → services → core → data`** (ADR-001). `src/lib` es la capa core
-(incluye `db`) y no puede importar `app`, `components` ni `next`; el lint lo impide y hay test de que
-la regla falla. Sin backend separado, sin contenedores, sin proceso permanente.
-
----
-
-## Estructura
+### Estructura
 
 ```
 src/
   app/            rutas (App Router) y route handlers
   components/     UI (shadcn/ui en components/ui)
   lib/            core: db, collectors, engines, notifications, retention, security, validation
-  config/         env.ts (validación Zod de process.env)
-  hooks/ types/
-tests/            unit · integration · e2e
+  config/         validación de variables de entorno (Zod)
+tests/            unit · e2e
 drizzle/          migraciones generadas (commiteadas)
-.opencode/        agentes y skills del agente (ver docs/OPENCODE_AGENT_SETUP.md)
-docs/             SDD, plan, ADRs, gates de CI, estado
+docs/             SDD, plan de implementación, ADRs, gates de CI, runbook
 ```
 
----
+La capa core (`src/lib`) no puede importar `app`, `components` ni `next`: lo impone el lint
+(ADR-001). Todo cambio entra por **branch → PR → CI verde → squash merge** sobre `main` protegida.
 
-## Cómo trabaja un agente en este repo
+### Documentación
 
-1. Leer **una** tarjeta de `docs/IMPLEMENTATION_PLAN.md` (una por sesión).
-2. Cargar la skill `controlled-loops` y la del área.
-3. Escribir el test que falla, implementar lo mínimo, `npm run verify`.
-4. Reportar con el formato de cierre y **evidencia ejecutada** (comando + salida).
-5. El humano pushea; el CI decide si está terminado. CI rojo = roadmap bloqueado.
-
-Reglas del agente, agentes disponibles y límites de ejecución: `docs/OPENCODE_AGENT_SETUP.md`.
-
----
-
-## Flujo de trabajo (Git)
-
-`main` está protegida: no se pushea directo (ni siquiera admins). Todo va **branch → PR → checks →
-squash merge**. Checks obligatorios: `quality` y `e2e`. Ver ADR-009 y
-`docs/GITHUB_CI_QUALITY_GATES.md`.
-
----
-
-## Documentación
-
-| Documento                                                            | Para qué                                                    |
-| -------------------------------------------------------------------- | ----------------------------------------------------------- |
-| [`docs/SDD.md`](docs/SDD.md)                                         | Qué es el producto, arquitectura, alcance, esquema de datos |
-| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)         | **Empezar acá.** Tareas F0–F10, dependencias y criterios    |
-| [`docs/OPENCODE_AGENT_SETUP.md`](docs/OPENCODE_AGENT_SETUP.md)       | Agentes, skills, permisos y límites de ejecución            |
-| [`docs/GITHUB_CI_QUALITY_GATES.md`](docs/GITHUB_CI_QUALITY_GATES.md) | Workflows, umbrales, branch protection                      |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | ADRs con la evidencia detrás de cada decisión               |
-| [`docs/STATUS.md`](docs/STATUS.md)                                   | Estado por fase (se actualiza al cerrar cada una)           |
-
----
-
-## Decisiones que conviene leer antes de tocar código
-
-- **ADR-004:** el email va por SMTP + App Password, no por Gmail API (OAuth en "Testing" muere a los 7 días).
-- **ADR-005:** Ollama no es alcanzable desde Vercel; producción clasifica con reglas deterministas.
-- **ADR-003:** GitHub Actions dispara la recolección; Vercel Hobby solo permite un cron diario.
-- **ADR-009:** `main` protegida con checks obligatorios y 0 approvals (un solo mantenedor).
+| Documento                                                            | Para qué                                                   |
+| -------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md)                                 | Qué hacer si el cron falla, caduca un token o se cae la DB |
+| [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md)         | Plan por fases F0–F10 y criterios de aceptación            |
+| [`docs/SDD.md`](docs/SDD.md)                                         | Diseño del producto y arquitectura                         |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | Decisiones de arquitectura (ADRs) con su evidencia         |
+| [`docs/GITHUB_CI_QUALITY_GATES.md`](docs/GITHUB_CI_QUALITY_GATES.md) | CI, umbrales de calidad y checklist de producción          |
+| [`docs/STATUS.md`](docs/STATUS.md)                                   | Estado por fase                                            |
