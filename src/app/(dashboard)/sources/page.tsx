@@ -20,6 +20,7 @@ function humanSourceUrl(url: string): string {
   const github = url.match(/^https:\/\/api\.github\.com\/repos\/([^/]+)\/([^/]+)\/releases\/?$/);
   if (github) return `https://github.com/${github[1]}/${github[2]}/releases`;
   if (url === "https://openrouter.ai/api/v1/models") return "https://openrouter.ai/models";
+  if (url === "https://opencode.ai/changelog.xml") return "https://opencode.ai/changelog";
   return url;
 }
 
