@@ -29,7 +29,9 @@ import {
   listRecentRuns,
   listReleases,
   listSourcesWithPlatform,
+  listEntityTypes,
   searchChanges,
+  searchEntities,
 } from "@/lib/db/repositories";
 
 const dir = mkdtempSync(join(tmpdir(), "devpulse-repos-"));
@@ -255,5 +257,28 @@ describe("repositorios de lectura (F1-10)", () => {
       "run-old",
     ]);
     expect((await listRecentRuns(db, { limit: 1 })).map((r) => r.id)).toEqual(["run-retention"]);
+  });
+
+  it("searchEntities filtra por tipo, plataforma y texto; listEntityTypes lista tipos", async () => {
+    expect((await searchEntities(db, { query: "m1" })).map((r) => r.entity.id)).toEqual(["e1"]);
+    expect((await searchEntities(db, { entityType: "release" })).map((r) => r.entity.id)).toEqual([
+      "e2",
+    ]);
+    expect((await searchEntities(db, { platformId: "p2" })).length).toBe(0);
+    expect((await searchEntities(db, { query: "no-existe" })).length).toBe(0);
+
+    const all = await searchEntities(db, { limit: 1, offset: 1 });
+    expect(all).toHaveLength(1);
+    expect((await searchEntities(db))[0]?.platform.name).toBe("P1");
+
+    expect(await listEntityTypes(db)).toEqual(["model", "release"]);
+  });
+
+  it("searchChanges filtra por entityId (historial por entidad)", async () => {
+    expect((await searchChanges(db, { entityId: "e1" })).map((r) => r.change.id)).toEqual([
+      "c-new",
+      "c-old",
+    ]);
+    expect((await searchChanges(db, { entityId: "e2" })).length).toBe(0);
   });
 });
