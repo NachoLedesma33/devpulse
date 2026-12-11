@@ -12,6 +12,7 @@ import {
   type SourceWithPlatform,
 } from "@/lib/db/repositories";
 import type { Run } from "@/lib/db/schema";
+import { reconcileSources, type SourceStaleness } from "@/lib/reconciliation/stale";
 import { formatDateTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.sources);
@@ -24,7 +25,24 @@ function humanSourceUrl(url: string): string {
   return url;
 }
 
-function SourceRow({ row, latestRun }: { row: SourceWithPlatform; latestRun: Run | undefined }) {
+function formatAge(ageMs: number | null): string {
+  if (ageMs === null) return "sin registro";
+  const minutes = Math.floor(ageMs / 60_000);
+  if (minutes < 60) return `hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `hace ${hours} h`;
+  return `hace ${Math.floor(hours / 24)} días`;
+}
+
+function SourceRow({
+  row,
+  latestRun,
+  stale,
+}: {
+  row: SourceWithPlatform;
+  latestRun: Run | undefined;
+  stale: boolean;
+}) {
   const { source, platform } = row;
 
   return (
@@ -58,6 +76,7 @@ function SourceRow({ row, latestRun }: { row: SourceWithPlatform; latestRun: Run
           <dt className="font-medium">Último éxito</dt>
           <dd className="text-foreground">
             {source.lastSuccessAt ? formatDateTime(source.lastSuccessAt) : "sin registro"}
+            {stale ? <span className="text-destructive font-medium"> · vencido</span> : null}
           </dd>
         </div>
       </dl>
@@ -91,11 +110,15 @@ async function SourcesBody() {
 
   let rows: SourceWithPlatform[] = [];
   let latestRuns: (Run | undefined)[] = [];
+  let staleSources: SourceStaleness[] = [];
   let unavailable = false;
   try {
     const db = getDb();
     rows = await listSourcesWithPlatform(db);
     latestRuns = await Promise.all(rows.map((row) => getLatestSourceRun(db, row.source.id)));
+    // Reconciliación (F8-06): se calcula al leer; si el cron de recolección se
+    // detuvo, el aviso aparece igual sin que ningún job haya corrido.
+    staleSources = (await reconcileSources(db)).stale;
   } catch {
     unavailable = true;
   }
@@ -119,15 +142,35 @@ async function SourcesBody() {
   }
 
   const enabled = rows.filter((row) => row.source.enabled).length;
+  const staleIds = new Set(staleSources.map((evaluation) => evaluation.sourceId));
 
   return (
     <div className="flex flex-col gap-4">
       <p aria-live="polite" className="text-muted-foreground text-xs">
         {rows.length === 1 ? "1 fuente" : `${rows.length} fuentes`} · {enabled} activas
       </p>
+      {staleSources.length > 0 ? (
+        <p
+          className="border-destructive/40 bg-destructive/10 rounded-xl border px-4 py-3 text-sm"
+          role="alert"
+        >
+          <strong>Reconciliación:</strong> {staleSources.length}{" "}
+          {staleSources.length === 1 ? "fuente sin éxito reciente" : "fuentes sin éxito reciente"} —{" "}
+          {staleSources
+            .map((evaluation) => `${evaluation.sourceId} (${formatAge(evaluation.ageMs)})`)
+            .join(", ")}
+          . La recolección puede estar detenida; este aviso se calcula al leer, sin depender del
+          cron.
+        </p>
+      ) : null}
       <ul className="flex flex-col gap-3">
         {rows.map((row, i) => (
-          <SourceRow key={row.source.id} row={row} latestRun={latestRuns[i]} />
+          <SourceRow
+            key={row.source.id}
+            row={row}
+            latestRun={latestRuns[i]}
+            stale={staleIds.has(row.source.id)}
+          />
         ))}
       </ul>
     </div>
