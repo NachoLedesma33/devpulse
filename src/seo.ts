@@ -66,6 +66,12 @@ export const PAGE_SEO = {
     title: "Promociones y planes",
     description: "Descuentos, planes gratuitos y cambios de precio en herramientas de IA.",
   },
+  sources: {
+    path: "/sources",
+    title: "Fuentes monitoreadas",
+    description:
+      "Transparencia total: qué fuentes monitorea DevPulse, cada cuánto y con qué resultado en la última corrida.",
+  },
 } as const satisfies Record<string, PageSeo>;
 
 /** Metadata con canonical, OpenGraph y Twitter derivados de `path`. */
