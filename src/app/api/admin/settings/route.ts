@@ -9,7 +9,12 @@
 import { z } from "zod";
 
 import { getDb } from "@/lib/db/client";
-import { getRetentionDays, isSettingKey, setSetting } from "@/lib/db/settings";
+import {
+  getNotificationSettings,
+  getRetentionDays,
+  isSettingKey,
+  setSetting,
+} from "@/lib/db/settings";
 import { requireAdmin, requireAdminMutation } from "@/lib/security/admin-guard";
 
 const MAX_BODY_BYTES = 1024;
@@ -31,8 +36,10 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const retentionDays = await getRetentionDays(getDb());
-    return json({ retentionDays }, 200);
+    const db = getDb();
+    const retentionDays = await getRetentionDays(db);
+    const notificationSettings = await getNotificationSettings(db);
+    return json({ retentionDays, notificationSettings }, 200);
   } catch {
     return json({ error: "No se pudieron leer los ajustes." }, 500);
   }
