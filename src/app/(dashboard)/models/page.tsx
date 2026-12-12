@@ -2,6 +2,8 @@ import { PAGE_SEO, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { FavoriteModelButton } from "@/components/models/favorite-model-button";
+import { FavoriteModelsSection } from "@/components/models/favorite-models-section";
 import { ModelFilters, type ModelFilterValues } from "@/components/models/model-filters";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -10,7 +12,7 @@ import { getDb } from "@/lib/db/client";
 import { listModelProviders, searchModels, type ModelWithEntity } from "@/lib/db/repositories";
 import { formatModelContext, formatModelPrice } from "@/lib/models/format";
 import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.models);
 
@@ -64,6 +66,9 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
   return (
     <>
       <ModelFilters current={current} providers={providers} resultCount={rows.length} />
+      <FavoriteModelsSection
+        models={rows.map(({ model }) => ({ id: model.id, name: model.name }))}
+      />
       <div className="mt-6">
         {unavailable ? (
           <ErrorState
@@ -104,6 +109,9 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
                         Posible retiro
                       </span>
                     ) : null}
+                    <span className="ml-auto">
+                      <FavoriteModelButton modelId={model.id} modelName={model.name} />
+                    </span>
                   </div>
                   <dl className="text-muted-foreground mt-3 grid gap-2 text-xs sm:grid-cols-3">
                     <div>
@@ -118,7 +126,14 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
                     </div>
                     <div>
                       <dt className="font-medium">Detectado</dt>
-                      <dd className="text-foreground">{formatDateTime(model.firstSeenAt)}</dd>
+                      <dd className="text-foreground">
+                        <time
+                          dateTime={new Date(model.firstSeenAt).toISOString()}
+                          title={formatDateTime(model.firstSeenAt)}
+                        >
+                          {formatRelativeTime(model.firstSeenAt)}
+                        </time>
+                      </dd>
                     </div>
                   </dl>
                   <div className="mt-3 flex flex-wrap gap-4">

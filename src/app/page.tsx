@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
+import { LatestChanges } from "@/components/changes/latest-changes";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { BackgroundRippleEffect } from "@/components/ui/background-ripple-effect";
 import { Button } from "@/components/ui/button";
@@ -52,17 +53,20 @@ export default function Home() {
           Inteligencia sobre el ecosistema de herramientas de desarrollo con IA. Detecta qué cambió,
           conserva el historial y envía un resumen cuando lo pedís.
         </p>
+        <LatestChanges />
         <div className="pointer-events-auto grid gap-4 sm:grid-cols-2">
           {SECTIONS.map((section) => (
-            <Card key={section.href}>
+            <Card key={section.href} className="relative transition-shadow hover:shadow-md">
               <CardHeader>
-                <CardTitle>
-                  <Link className="hover:underline" href={section.href}>
-                    {section.title}
-                  </Link>
-                </CardTitle>
+                <CardTitle>{section.title}</CardTitle>
                 <CardDescription>{section.description}</CardDescription>
               </CardHeader>
+              <Link
+                href={section.href}
+                className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset focus-visible:outline-none"
+              >
+                <span className="sr-only">{section.title}</span>
+              </Link>
             </Card>
           ))}
         </div>

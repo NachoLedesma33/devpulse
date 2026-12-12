@@ -17,6 +17,7 @@ export interface FeedFilterValues {
   severity?: string | undefined;
   from?: string | undefined;
   to?: string | undefined;
+  q?: string | undefined;
 }
 
 interface FeedFiltersProps {
@@ -29,6 +30,7 @@ interface FeedFiltersProps {
 export function FeedFilters({ platforms, current, resultCount }: FeedFiltersProps) {
   const router = useRouter();
   const [filters, setFilters] = React.useState<FeedFilterValues>(current);
+  const [query, setQuery] = React.useState(current.q ?? "");
 
   function update(patch: Partial<FeedFilterValues>) {
     const next: FeedFilterValues = { ...filters, ...patch };
@@ -40,12 +42,18 @@ export function FeedFilters({ platforms, current, resultCount }: FeedFiltersProp
     if (next.severity) params.set("severity", next.severity);
     if (next.from) params.set("from", next.from);
     if (next.to) params.set("to", next.to);
+    if (next.q) params.set("q", next.q);
     const qs = params.toString();
     router.push(qs ? `/feed?${qs}` : "/feed", { scroll: false });
   }
 
+  function applyQuery() {
+    update({ q: query.trim() || undefined });
+  }
+
   function clear() {
     setFilters({});
+    setQuery("");
     router.push("/feed", { scroll: false });
   }
 
@@ -55,6 +63,26 @@ export function FeedFilters({ platforms, current, resultCount }: FeedFiltersProp
   return (
     <div className="flex flex-col gap-3" role="search" aria-label="Filtros del feed">
       <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-xs">
+          <span className="text-muted-foreground font-medium">Buscar</span>
+          <input
+            className={`${selectClass} w-48`}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                applyQuery();
+              }
+            }}
+            placeholder="Entidad, resumen…"
+            type="search"
+            value={query}
+          />
+        </label>
+        <Button className="h-8" onClick={applyQuery} type="button" variant="outline">
+          Buscar
+        </Button>
+
         <label className="flex flex-col gap-1 text-xs">
           <span className="text-muted-foreground font-medium">Plataforma</span>
           <select

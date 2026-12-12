@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
@@ -26,6 +26,30 @@ async function SettingsBody() {
   const authenticated = Boolean(secret && verifySession(token, secret));
 
   if (!authenticated) {
+    let publicRetentionDays: Awaited<ReturnType<typeof getRetentionDays>> | undefined;
+    let publicNotifications: Awaited<ReturnType<typeof getNotificationSettings>> | undefined;
+    let publicUnavailable = false;
+    try {
+      const db = getDb();
+      [publicRetentionDays, publicNotifications] = await Promise.all([
+        getRetentionDays(db),
+        getNotificationSettings(db),
+      ]);
+    } catch {
+      publicUnavailable = true;
+    }
+    const frequencyLabel = publicNotifications
+      ? { daily: "Diario", weekly: "Semanal", off: "Pausado" }[publicNotifications.frequency]
+      : undefined;
+    const severityLabel = publicNotifications
+      ? {
+          critical: "Crítica",
+          high: "Alta",
+          medium: "Media",
+          low: "Baja",
+          info: "Informativa",
+        }[publicNotifications.minSeverity]
+      : undefined;
     return (
       <section className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
         <header className="mb-6 flex flex-col gap-2">
@@ -36,12 +60,51 @@ async function SettingsBody() {
         </header>
         <Card>
           <CardHeader>
-            <CardTitle>Ajustes desactivados en la demo</CardTitle>
+            <CardTitle>Configuración actual</CardTitle>
             <CardDescription>
-              Solo lectura pública. Cambiar ajustes requiere acceso interno al servidor (scripts y
-              tareas programadas), no disponible desde el navegador.
+              Solo lectura pública. Editar requiere sesión de administrador; los valores se aplican
+              en la próxima corrida programada.
             </CardDescription>
           </CardHeader>
+          <CardContent>
+            {publicUnavailable || !publicRetentionDays || !publicNotifications ? (
+              <p className="text-muted-foreground text-sm">
+                No se pudieron leer los valores actuales.
+              </p>
+            ) : (
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-muted-foreground">Retención del historial</dt>
+                  <dd className="font-medium">{publicRetentionDays} días</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Resumen por email</dt>
+                  <dd className="font-medium">
+                    {frequencyLabel} ·{" "}
+                    {publicNotifications.recipient
+                      ? "destinatario configurado"
+                      : "sin destinatario"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Severidad mínima</dt>
+                  <dd className="font-medium">{severityLabel}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Máximo de ítems</dt>
+                  <dd className="font-medium">{publicNotifications.maxItems}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Plataformas incluidas</dt>
+                  <dd className="font-medium">
+                    {publicNotifications.platforms.length
+                      ? publicNotifications.platforms.join(", ")
+                      : "Todas"}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </CardContent>
         </Card>
       </section>
     );

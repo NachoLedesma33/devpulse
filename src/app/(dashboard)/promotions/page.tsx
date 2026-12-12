@@ -11,6 +11,7 @@ import { listPromotions, type PromotionWithEntity } from "@/lib/db/repositories"
 import {
   classifyPromotion,
   formatPromotionDate,
+  promotionRelativeNote,
   promotionStatusLabel,
   promotionStatusNote,
 } from "@/lib/models/promotions";
@@ -22,6 +23,7 @@ function PromotionRow({ row }: { row: PromotionWithEntity }) {
   const window = { startsAt: promotion.startsAt, endsAt: promotion.endsAt };
   const status = classifyPromotion(window);
   const note = promotionStatusNote(window);
+  const relativeNote = promotionRelativeNote(window);
 
   return (
     <li className="border-border bg-card rounded-xl border p-4">
@@ -50,6 +52,9 @@ function PromotionRow({ row }: { row: PromotionWithEntity }) {
           </dd>
         </div>
       </dl>
+      {relativeNote ? (
+        <p className="text-foreground mt-3 text-xs font-medium">{relativeNote}</p>
+      ) : null}
       {note ? <p className="text-muted-foreground mt-3 text-xs">{note}</p> : null}
       <div className="mt-3 flex flex-wrap gap-4">
         {model ? (

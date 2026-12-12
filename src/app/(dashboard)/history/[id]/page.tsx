@@ -17,7 +17,7 @@ import {
   type ChangeWithEntity,
 } from "@/lib/db/repositories";
 import type { ChangeType, Entity, Severity } from "@/lib/db/schema";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { detailMetadata } from "@/seo";
 
 export async function generateMetadata({
@@ -109,8 +109,20 @@ async function HistoryDetailBody({ params }: { params: Promise<{ id: string }> }
           {entity.externalKey}
         </h1>
         <p className="text-muted-foreground text-sm">
-          Registrada {formatDateTime(entity.firstSeenAt)} · Última vez vista{" "}
-          {formatDateTime(entity.lastSeenAt)}
+          Registrada{" "}
+          <time
+            dateTime={new Date(entity.firstSeenAt).toISOString()}
+            title={formatDateTime(entity.firstSeenAt)}
+          >
+            {formatRelativeTime(entity.firstSeenAt)}
+          </time>{" "}
+          · Última vez vista{" "}
+          <time
+            dateTime={new Date(entity.lastSeenAt).toISOString()}
+            title={formatDateTime(entity.lastSeenAt)}
+          >
+            {formatRelativeTime(entity.lastSeenAt)}
+          </time>
         </p>
         {entity.canonicalUrl ? (
           <p className="text-sm">
@@ -153,7 +165,13 @@ async function HistoryDetailBody({ params }: { params: Promise<{ id: string }> }
                     <p className="mt-2 text-sm leading-relaxed">{change.summary}</p>
                   ) : null}
                   <p className="text-muted-foreground mt-2 text-xs">
-                    Detectado {formatDateTime(change.detectedAt)}
+                    Detectado{" "}
+                    <time
+                      dateTime={new Date(change.detectedAt).toISOString()}
+                      title={formatDateTime(change.detectedAt)}
+                    >
+                      {formatRelativeTime(change.detectedAt)}
+                    </time>
                   </p>
                 </Link>
               </li>

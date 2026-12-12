@@ -7,10 +7,12 @@ export const BackgroundRippleEffect = ({
   rows = 8,
   cols = 27,
   cellSize = 56,
+  interactive = true,
 }: {
   rows?: number;
   cols?: number;
   cellSize?: number;
+  interactive?: boolean;
 }) => {
   const [clickedCell, setClickedCell] = useState<{
     row: number;
@@ -49,6 +51,7 @@ export const BackgroundRippleEffect = ({
       className={cn(
         "absolute inset-0 h-full w-full overflow-hidden",
         "[--cell-border-color:color-mix(in_srgb,var(--primary)_32%,transparent)] [--cell-fill-color:color-mix(in_srgb,var(--accent)_60%,var(--primary)_8%)] [--cell-shadow-color:var(--ring)]",
+        !interactive && "pointer-events-none",
       )}
     >
       <div className="relative h-full w-full overflow-hidden">
@@ -66,7 +69,7 @@ export const BackgroundRippleEffect = ({
             setClickedCell({ row, col });
             setRippleKey((k) => k + 1);
           }}
-          interactive
+          interactive={interactive}
         />
       </div>
     </div>

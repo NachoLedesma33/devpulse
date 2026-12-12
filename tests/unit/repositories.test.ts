@@ -99,6 +99,7 @@ describe("repositorios de lectura (F1-10)", () => {
         snapshotId: "snap-2",
         changeType: "PRICE_CHANGED",
         severity: "high",
+        summary: "Precio actualizado en Alpha",
         detectedAt: t(6),
         dedupeKey: "k-new",
         pinned: true,
@@ -220,6 +221,16 @@ describe("repositorios de lectura (F1-10)", () => {
       to: t(30).getTime(),
     });
     expect(inRange.map((r) => r.change.id)).toEqual(["c-new"]);
+
+    expect((await searchChanges(db, { q: "M1" })).map((r) => r.change.id)).toEqual([
+      "c-new",
+      "c-old",
+    ]);
+    expect((await searchChanges(db, { q: "alpha" })).map((r) => r.change.id)).toEqual(["c-new"]);
+    expect((await searchChanges(db, { q: "no-existe" })).length).toBe(0);
+
+    expect((await searchChanges(db, { offset: 1 })).map((r) => r.change.id)).toEqual(["c-old"]);
+    expect((await searchChanges(db, { offset: 99 })).length).toBe(0);
   });
 
   it("getChangeDetail devuelve cambio, entidad y snapshot; listPlatforms lista plataformas", async () => {

@@ -13,7 +13,7 @@ import {
   searchEntities,
   type EntityWithPlatform,
 } from "@/lib/db/repositories";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.history);
 
@@ -148,8 +148,20 @@ async function HistoryBody({ searchParams }: { searchParams: Promise<SearchParam
                     </span>
                   </div>
                   <p className="text-muted-foreground mt-2 text-xs">
-                    Registrada {formatDateTime(entity.firstSeenAt)} · Última vez vista{" "}
-                    {formatDateTime(entity.lastSeenAt)}
+                    Registrada{" "}
+                    <time
+                      dateTime={new Date(entity.firstSeenAt).toISOString()}
+                      title={formatDateTime(entity.firstSeenAt)}
+                    >
+                      {formatRelativeTime(entity.firstSeenAt)}
+                    </time>{" "}
+                    · Última vez vista{" "}
+                    <time
+                      dateTime={new Date(entity.lastSeenAt).toISOString()}
+                      title={formatDateTime(entity.lastSeenAt)}
+                    >
+                      {formatRelativeTime(entity.lastSeenAt)}
+                    </time>
                   </p>
                 </Link>
               </li>

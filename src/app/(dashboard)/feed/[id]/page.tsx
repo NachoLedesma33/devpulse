@@ -10,7 +10,7 @@ import { CHANGE_TYPE_LABELS } from "@/lib/changes/labels";
 import { getDb } from "@/lib/db/client";
 import { getChangeDetail } from "@/lib/db/repositories";
 import type { ChangeType, Severity } from "@/lib/db/schema";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { detailMetadata } from "@/seo";
 
 export async function generateMetadata({
@@ -78,7 +78,13 @@ async function ChangeDetailBody({ params }: { params: Promise<{ id: string }> })
           {CHANGE_TYPE_LABELS[change.changeType as ChangeType]}
         </h1>
         <p className="text-muted-foreground text-sm">
-          Detectado {formatDateTime(change.detectedAt)}
+          Detectado{" "}
+          <time
+            dateTime={new Date(change.detectedAt).toISOString()}
+            title={formatDateTime(change.detectedAt)}
+          >
+            {formatRelativeTime(change.detectedAt)}
+          </time>
         </p>
       </header>
 

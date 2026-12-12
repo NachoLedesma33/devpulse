@@ -58,6 +58,35 @@ export function promotionStatusNote(window: PromotionWindow): string {
   return "";
 }
 
+function relativeSpan(targetMs: number, nowMs: number): string {
+  const diffMs = targetMs - nowMs;
+  const prefix = diffMs >= 0 ? "en" : "hace";
+  const absMs = Math.abs(diffMs);
+  if (absMs < 60_000) return diffMs >= 0 ? "en instantes" : "hace instantes";
+  const minutes = Math.floor(absMs / 60_000);
+  if (minutes < 60) return `${prefix} ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${prefix} ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? `${prefix} 1 día` : `${prefix} ${days} días`;
+}
+
+/** Cuenta regresiva legible («Vence en 3 días»); vacía si no hay fecha útil. */
+export function promotionRelativeNote(window: PromotionWindow, now: Date = new Date()): string {
+  const status = classifyPromotion(window, now);
+  const nowMs = now.getTime();
+  if (status === "active" && window.endsAt) {
+    return `Vence ${relativeSpan(window.endsAt.getTime(), nowMs)}`;
+  }
+  if (status === "upcoming" && window.startsAt) {
+    return `Empieza ${relativeSpan(window.startsAt.getTime(), nowMs)}`;
+  }
+  if (status === "expired" && window.endsAt) {
+    return `Venció ${relativeSpan(window.endsAt.getTime(), nowMs)}`;
+  }
+  return "";
+}
+
 export function formatPromotionDate(value: Date | null | undefined): string {
   if (!value) return "sin fecha declarada";
   return new Intl.DateTimeFormat("es-AR", {

@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
+import { BackgroundRippleEffect } from "@/components/ui/background-ripple-effect";
+import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/feed", label: "Feed", ready: true },
@@ -15,15 +20,20 @@ const NAV = [
 ] as const;
 
 /**
- * Shell responsive (F4-02). En mobile (<md) la nav envuelve en varias líneas
- * para no producir scroll horizontal a 375 px; en ≥md pasa a barra lateral.
+ * Shell responsive (F4-02). En mobile (<md) la navegación va en barra inferior
+ * fija con scroll horizontal; en ≥md pasa a barra lateral.
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isActive = (href: string) => pathname === href || Boolean(pathname?.startsWith(`${href}/`));
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <BackgroundRippleEffect cellSize={72} interactive={false} />
+      </div>
       <aside
         aria-label="Navegación principal"
-        className="border-border bg-sidebar text-sidebar-foreground flex flex-col gap-6 border-b p-4 md:w-64 md:shrink-0 md:border-r md:border-b-0"
+        className="border-border bg-sidebar text-sidebar-foreground relative z-10 flex flex-col gap-6 border-b p-4 md:w-64 md:shrink-0 md:border-r md:border-b-0"
       >
         <Link
           className="font-heading focus-visible:ring-ring rounded text-lg font-semibold tracking-tight focus-visible:ring-2 focus-visible:outline-none"
@@ -32,13 +42,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           DevPulse
         </Link>
         <ThemeSwitcher />
-        <nav aria-label="Secciones">
+        <nav aria-label="Secciones" className="hidden md:block">
           <ul className="flex flex-wrap gap-1 md:flex-col">
             {NAV.map((item) => (
               <li key={item.href}>
                 <Link
-                  className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-ring block rounded-md px-3 py-1.5 text-sm transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:outline-none"
+                  className={cn(
+                    "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-ring block rounded-md px-3 py-1.5 text-sm transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:outline-none",
+                    isActive(item.href) &&
+                      "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
+                  )}
                   href={item.href}
+                  aria-current={isActive(item.href) ? "page" : undefined}
                   prefetch={item.ready}
                 >
                   {item.label}
@@ -48,7 +63,30 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </nav>
       </aside>
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="relative z-10 min-w-0 flex-1 pb-16 md:pb-0">{children}</main>
+      <nav
+        aria-label="Secciones móviles"
+        className="border-border bg-sidebar text-sidebar-foreground fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
+      >
+        <ul className="flex gap-1 overflow-x-auto px-2 py-2">
+          {NAV.map((item) => (
+            <li key={item.href} className="shrink-0">
+              <Link
+                className={cn(
+                  "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-ring block rounded-md px-3 py-1.5 text-xs whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:outline-none",
+                  isActive(item.href) &&
+                    "bg-sidebar-accent text-sidebar-accent-foreground font-medium",
+                )}
+                href={item.href}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                prefetch={item.ready}
+              >
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { seedCatalog } from "@/lib/db/seed";
 import {
   classifyPromotion,
   formatPromotionDate,
+  promotionRelativeNote,
   promotionStatusLabel,
   promotionStatusNote,
 } from "@/lib/models/promotions";
@@ -53,6 +54,23 @@ describe("classifyPromotion (F5-04)", () => {
     expect(promotionStatusNote({ endsAt: now })).toContain("inicio");
     expect(formatPromotionDate(null)).toBe("sin fecha declarada");
     expect(formatPromotionDate(at("2026-12-15T12:00:00.000Z"))).toMatch(/^15\/12\/2026$/);
+  });
+
+  it("cuenta regresiva legible segun estado", () => {
+    expect(promotionRelativeNote({ endsAt: at("2026-12-12T12:00:00.000Z") }, now)).toBe(
+      "Vence en 3 días",
+    );
+    expect(promotionRelativeNote({ endsAt: at("2026-12-09T17:00:00.000Z") }, now)).toBe(
+      "Vence en 5 h",
+    );
+    expect(promotionRelativeNote({ startsAt: at("2026-12-10T12:00:00.000Z") }, now)).toBe(
+      "Empieza en 24 h",
+    );
+    expect(promotionRelativeNote({ endsAt: at("2026-12-08T12:00:00.000Z") }, now)).toBe(
+      "Venció hace 24 h",
+    );
+    expect(promotionRelativeNote({}, now)).toBe("");
+    expect(promotionRelativeNote({ startsAt: at("2026-12-01T00:00:00.000Z") }, now)).toBe("");
   });
 });
 

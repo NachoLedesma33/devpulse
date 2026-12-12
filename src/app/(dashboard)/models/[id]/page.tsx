@@ -9,7 +9,7 @@ import { getDb } from "@/lib/db/client";
 import { getModelWithEntity, listEntitySnapshots } from "@/lib/db/repositories";
 import { buildModelHistory } from "@/lib/models/history";
 import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { detailMetadata } from "@/seo";
 
 export async function generateMetadata({
@@ -104,8 +104,14 @@ async function ModelHistoryBody({ params }: { params: Promise<{ id: string }> })
         </div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{model.name}</h1>
         <p className="text-muted-foreground text-sm">
-          Detectado {formatDateTime(model.firstSeenAt)} · {history.length}{" "}
-          {history.length === 1 ? "snapshot" : "snapshots"} registrados
+          Detectado{" "}
+          <time
+            dateTime={new Date(model.firstSeenAt).toISOString()}
+            title={formatDateTime(model.firstSeenAt)}
+          >
+            {formatRelativeTime(model.firstSeenAt)}
+          </time>{" "}
+          · {history.length} {history.length === 1 ? "snapshot" : "snapshots"} registrados
         </p>
         {retirement === "retired" ? (
           <p className="text-muted-foreground text-sm">
@@ -202,8 +208,14 @@ async function ModelHistoryBody({ params }: { params: Promise<{ id: string }> })
           <p className="text-muted-foreground text-sm">Sin URL de fuente registrada.</p>
         )}
         <p className="text-muted-foreground text-xs">
-          Última lectura: {formatDateTime(model.lastUpdatedAt)}. Los campos que la fuente no publica
-          se muestran como «sin dato», nunca como cero.
+          Última lectura:{" "}
+          <time
+            dateTime={new Date(model.lastUpdatedAt).toISOString()}
+            title={formatDateTime(model.lastUpdatedAt)}
+          >
+            {formatRelativeTime(model.lastUpdatedAt)}
+          </time>
+          . Los campos que la fuente no publica se muestran como «sin dato», nunca como cero.
         </p>
       </section>
     </article>

@@ -13,7 +13,7 @@ import {
   type ReleaseWithEntity,
 } from "@/lib/db/repositories";
 import { buildReleaseDiff, summaryFromHighlights } from "@/lib/releases/diff";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { detailMetadata } from "@/seo";
 
 export async function generateMetadata({
@@ -101,9 +101,17 @@ async function ReleaseBody({ params }: { params: Promise<{ id: string }> }) {
           <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
             {channelLabel(release.channel)}
           </span>
-          <span className="text-muted-foreground text-xs">
-            {release.publishedAt ? formatDateTime(release.publishedAt) : "sin fecha"}
-          </span>
+          {release.publishedAt ? (
+            <time
+              className="text-muted-foreground text-xs"
+              dateTime={new Date(release.publishedAt).toISOString()}
+              title={formatDateTime(release.publishedAt)}
+            >
+              {formatRelativeTime(release.publishedAt)}
+            </time>
+          ) : (
+            <span className="text-muted-foreground text-xs">sin fecha</span>
+          )}
         </div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{release.version}</h1>
         {release.notesUrl ? (

@@ -13,7 +13,7 @@ import {
 } from "@/lib/db/repositories";
 import type { Run } from "@/lib/db/schema";
 import { reconcileSources, type SourceStaleness } from "@/lib/reconciliation/stale";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.sources);
 
@@ -23,15 +23,6 @@ function humanSourceUrl(url: string): string {
   if (url === "https://openrouter.ai/api/v1/models") return "https://openrouter.ai/models";
   if (url === "https://opencode.ai/changelog.xml") return "https://opencode.ai/changelog";
   return url;
-}
-
-function formatAge(ageMs: number | null): string {
-  if (ageMs === null) return "sin registro";
-  const minutes = Math.floor(ageMs / 60_000);
-  if (minutes < 60) return `hace ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `hace ${hours} h`;
-  return `hace ${Math.floor(hours / 24)} días`;
 }
 
 function SourceRow({
@@ -67,15 +58,34 @@ function SourceRow({
         <div>
           <dt className="font-medium">Última corrida</dt>
           <dd className="text-foreground">
-            {latestRun
-              ? `${latestRun.status} · ${formatDateTime(latestRun.startedAt)}`
-              : "sin corridas registradas"}
+            {latestRun ? (
+              <>
+                {latestRun.status} ·{" "}
+                <time
+                  dateTime={new Date(latestRun.startedAt).toISOString()}
+                  title={formatDateTime(latestRun.startedAt)}
+                >
+                  {formatRelativeTime(latestRun.startedAt)}
+                </time>
+              </>
+            ) : (
+              "sin corridas registradas"
+            )}
           </dd>
         </div>
         <div>
           <dt className="font-medium">Último éxito</dt>
           <dd className="text-foreground">
-            {source.lastSuccessAt ? formatDateTime(source.lastSuccessAt) : "sin registro"}
+            {source.lastSuccessAt ? (
+              <time
+                dateTime={new Date(source.lastSuccessAt).toISOString()}
+                title={formatDateTime(source.lastSuccessAt)}
+              >
+                {formatRelativeTime(source.lastSuccessAt)}
+              </time>
+            ) : (
+              "sin registro"
+            )}
             {stale ? <span className="text-destructive font-medium"> · vencido</span> : null}
           </dd>
         </div>
@@ -157,7 +167,14 @@ async function SourcesBody() {
           <strong>Reconciliación:</strong> {staleSources.length}{" "}
           {staleSources.length === 1 ? "fuente sin éxito reciente" : "fuentes sin éxito reciente"} —{" "}
           {staleSources
-            .map((evaluation) => `${evaluation.sourceId} (${formatAge(evaluation.ageMs)})`)
+            .map(
+              (evaluation) =>
+                `${evaluation.sourceId} (${
+                  evaluation.lastSuccessAt
+                    ? formatRelativeTime(evaluation.lastSuccessAt)
+                    : "sin registro"
+                })`,
+            )
             .join(", ")}
           . La recolección puede estar detenida; este aviso se calcula al leer, sin depender del
           cron.

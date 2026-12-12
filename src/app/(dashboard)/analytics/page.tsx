@@ -21,6 +21,7 @@ async function AnalyticsBody() {
   let points: TimelinePoint[] = [];
   let unavailable = false;
   let hasChanges = false;
+  let insight = "";
 
   try {
     const db = getDb();
@@ -31,6 +32,13 @@ async function AnalyticsBody() {
       rows.map((row) => row.change.detectedAt),
       WINDOW_DAYS,
     );
+    const lastWeekStart = timelineWindowStart(7);
+    const lastWeek = rows.filter((row) => row.change.detectedAt.getTime() >= lastWeekStart).length;
+    const peak = points.reduce((best, point) => (point.total > best.total ? point : best));
+    const severe = rows.filter(
+      (row) => row.change.severity === "critical" || row.change.severity === "high",
+    ).length;
+    insight = `En los últimos ${WINDOW_DAYS} días se detectaron ${rows.length} ${rows.length === 1 ? "cambio" : "cambios"}; ${lastWeek} en la última semana. El día más activo fue el ${peak.label} con ${peak.total}. Cambios de severidad crítico/alto: ${severe}.`;
   } catch {
     unavailable = true;
   }
@@ -53,7 +61,17 @@ async function AnalyticsBody() {
     );
   }
 
-  return <ChangesTimeline data={points} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <p
+        aria-live="polite"
+        className="border-border bg-card rounded-xl border px-4 py-3 text-sm leading-relaxed"
+      >
+        {insight}
+      </p>
+      <ChangesTimeline data={points} />
+    </div>
+  );
 }
 
 function AnalyticsFallback() {
