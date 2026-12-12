@@ -120,12 +120,100 @@ export interface ModelOption {
 }
 
 /** Opciones livianas para el comparador (F5-05). */
-export async function listModelOptions(db: Db, limit = 500): Promise<ModelOption[]> {
+export async function listModelOptions(db: Db, limit = 1000): Promise<ModelOption[]> {
   return db
     .select({ id: models.id, name: models.name, provider: models.provider })
     .from(models)
     .orderBy(models.provider, models.name)
     .limit(limit);
+}
+
+export interface ModelLifecycleEntry {
+  model: Model;
+  entity: Entity;
+  detectedAt: Date | null;
+}
+
+export interface ModelLifecycle {
+  added: ModelLifecycleEntry[];
+  removed: ModelLifecycleEntry[];
+  restored: ModelLifecycleEntry[];
+  deprecated: ModelLifecycleEntry[];
+  possibleRetirement: ModelLifecycleEntry[];
+}
+
+function dedupeLifecycle(entries: ModelLifecycleEntry[]): ModelLifecycleEntry[] {
+  const seen = new Set<string>();
+  return entries.filter(({ entity }) => {
+    if (seen.has(entity.id)) return false;
+    seen.add(entity.id);
+    return true;
+  });
+}
+
+async function listLifecycleByChange(
+  db: Db,
+  changeType: ChangeType,
+  limit: number,
+): Promise<ModelLifecycleEntry[]> {
+  const rows = await db
+    .select({ model: models, entity: entities, detectedAt: changes.detectedAt })
+    .from(changes)
+    .innerJoin(entities, eq(changes.entityId, entities.id))
+    .innerJoin(models, eq(models.entityId, entities.id))
+    .where(and(eq(changes.changeType, changeType), eq(entities.entityType, "model")))
+    .orderBy(desc(changes.detectedAt))
+    .limit(limit);
+  return dedupeLifecycle(rows);
+}
+
+function retirementStatusOf(capabilities: Model["capabilities"]): string | null {
+  const retirement = capabilities?.retirement;
+  if (!retirement || typeof retirement !== "object") return null;
+  const status = (retirement as Record<string, unknown>).status;
+  return typeof status === "string" ? status : null;
+}
+
+/**
+ * Ciclo de vida del catálogo para `/models`: ingresos, retiros y
+ * relanzamientos salen del feed de cambios; deprecados y posible retiro
+ * salen del estado proyectado vigente.
+ */
+export async function listModelLifecycle(
+  db: Db,
+  options: { limitPerSection?: number } = {},
+): Promise<ModelLifecycle> {
+  const limit = options.limitPerSection ?? 10;
+  const [added, removed, restored, allModels] = await Promise.all([
+    listLifecycleByChange(db, "CREATED", limit),
+    listLifecycleByChange(db, "REMOVED", limit),
+    listLifecycleByChange(db, "RESTORED", limit),
+    db
+      .select({ model: models, entity: entities })
+      .from(models)
+      .innerJoin(entities, eq(models.entityId, entities.id))
+      .orderBy(models.provider, models.name),
+  ]);
+
+  const toEntry = (row: ModelWithEntity): ModelLifecycleEntry => ({
+    model: row.model,
+    entity: row.entity,
+    detectedAt: null,
+  });
+
+  return {
+    added,
+    removed,
+    restored,
+    deprecated: allModels
+      .filter(({ model }) => model.capabilities?.deprecated === true)
+      .slice(0, limit)
+      .map(toEntry),
+    possibleRetirement: allModels
+      .filter(({ model }) => retirementStatusOf(model.capabilities) === "possible")
+      .slice(0, limit)
+      .map(toEntry),
+  };
 }
 
 /** Modelo + entidad para la vista de historial (F5-03). */

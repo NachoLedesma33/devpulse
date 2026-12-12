@@ -108,6 +108,10 @@ describe("proyección de models (F5-01)", () => {
         maxOutput: 8192,
         modality: "text->text",
         freeState: "free",
+        deprecated: true,
+        catalog: "opencode-go",
+        modelType: "chat",
+        releaseDate: "2026-10-17",
       },
     });
     expect(projection).toMatchObject({
@@ -124,6 +128,10 @@ describe("proyección de models (F5-01)", () => {
       maxOutput: 8192,
       modality: "text->text",
       priceUnit: "USD_per_1M_tokens",
+      deprecated: true,
+      catalog: "opencode-go",
+      modelType: "chat",
+      releaseDate: "2026-10-17",
     });
 
     const unknown = projectionFromSnapshot({
