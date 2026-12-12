@@ -9,6 +9,8 @@ import { platforms, sources, type NewPlatform, type NewSource } from "./schema";
  *   - ollama-releases    → GET api.github.com/ollama/ollama/releases  200, JSON `tag_name`
  *   - claude-code-releases → GET api.github.com/anthropics/claude-code/releases 200, `tag_name` v2.x (gate 2026-12-11)
  *   - codex-releases     → GET api.github.com/openai/codex/releases     200, `tag_name` rust-v0.x (gate 2026-12-11); `per_page=5` porque cada release con assets pesa ~330 KB y 30 superan el cap de 2 MB
+ *   - opencode-zen-models → GET opencode.ai/inference/v1/models          200, JSON `data[]` (gate 2026-12-12)
+ *   - opencode-go-models  → GET opencode.ai/inference/go/v1/models       200, JSON `data[]` (gate 2026-12-12)
  * `enabled: false` = pendiente (ver comentario en la fuente).
  */
 export const PLATFORM_SEEDS: NewPlatform[] = [
@@ -17,6 +19,18 @@ export const PLATFORM_SEEDS: NewPlatform[] = [
     name: "OpenCode",
     kind: "product",
     homepageUrl: "https://opencode.ai",
+  },
+  {
+    id: "opencode-zen",
+    name: "OpenCode Zen",
+    kind: "aggregator",
+    homepageUrl: "https://opencode.ai/docs/zen",
+  },
+  {
+    id: "opencode-go",
+    name: "OpenCode Go",
+    kind: "aggregator",
+    homepageUrl: "https://opencode.ai/docs/go",
   },
   {
     id: "openrouter",
@@ -91,6 +105,24 @@ export const SOURCE_SEEDS: NewSource[] = [
     enabled: true,
   },
   {
+    // Plataforma propia: Zen y Go comparten ids de modelo y no deben
+    // fusionar entidades ni marcarse retirados entre sí.
+    id: "opencode-zen-models",
+    platformId: "opencode-zen",
+    kind: "model_catalog",
+    url: "https://opencode.ai/inference/v1/models",
+    intervalMinutes: 30,
+    enabled: true,
+  },
+  {
+    id: "opencode-go-models",
+    platformId: "opencode-go",
+    kind: "model_catalog",
+    url: "https://opencode.ai/inference/go/v1/models",
+    intervalMinutes: 30,
+    enabled: true,
+  },
+  {
     id: "claude-code-releases",
     platformId: "anthropic",
     kind: "github_release",
@@ -110,7 +142,6 @@ export const SOURCE_SEEDS: NewSource[] = [
 
 /**
  * Fuentes pendientes de gate/adaptador (documentadas, no insertadas):
- *   - OpenCode Zen: catálogo JS-only → postergado (SDD §5.2).
  *   - Cursor / Windsurf: changelog HTML/RSS sin gate verificado.
  *   - Gemini CLI (google-gemini/gemini-cli): gate OK pero publica nightlies
  *     diarios que encabezan el feed; falta decidir filtro de prereleases.

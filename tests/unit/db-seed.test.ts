@@ -58,4 +58,34 @@ describe("seed idempotente (F1-04)", () => {
       .where(eq(sources.id, "openrouter-models"));
     expect(row?.platformId).toBe("openrouter");
   });
+
+  it("siembra Zen y Go como plataformas/fuentes model_catalog separadas", async () => {
+    const zen = SOURCE_SEEDS.find((s) => s.id === "opencode-zen-models");
+    const go = SOURCE_SEEDS.find((s) => s.id === "opencode-go-models");
+    expect(zen).toMatchObject({
+      platformId: "opencode-zen",
+      kind: "model_catalog",
+      url: "https://opencode.ai/inference/v1/models",
+      enabled: true,
+    });
+    expect(go).toMatchObject({
+      platformId: "opencode-go",
+      kind: "model_catalog",
+      url: "https://opencode.ai/inference/go/v1/models",
+      enabled: true,
+    });
+
+    const [zenRow] = await db
+      .select({ platformId: sources.platformId })
+      .from(sources)
+      .where(eq(sources.id, "opencode-zen-models"));
+    const [goRow] = await db
+      .select({ platformId: sources.platformId })
+      .from(sources)
+      .where(eq(sources.id, "opencode-go-models"));
+    expect(zenRow?.platformId).toBe("opencode-zen");
+    expect(goRow?.platformId).toBe("opencode-go");
+    expect(PLATFORM_SEEDS.some((p) => p.id === "opencode-zen")).toBe(true);
+    expect(PLATFORM_SEEDS.some((p) => p.id === "opencode-go")).toBe(true);
+  });
 });
