@@ -20,8 +20,9 @@ export async function GET() {
       .map(({ change, entity }) => {
         const label = CHANGE_TYPE_LABELS[change.changeType as keyof typeof CHANGE_TYPE_LABELS];
         const link = `${SITE_URL}/feed/${change.id}`;
-        const description =
-          change.summary ?? `${label} en ${entity.externalKey} (${entity.platformId}).`;
+        const description = (
+          change.summary ?? `${label} en ${entity.externalKey} (${entity.platformId}).`
+        ).slice(0, 280);
         return [
           "    <item>",
           `      <title>${escapeXml(`${label} · ${entity.externalKey}`)}</title>`,
