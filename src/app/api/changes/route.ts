@@ -25,6 +25,7 @@ export async function GET(request: Request) {
       { headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=300" } },
     );
   } catch {
-    return NextResponse.json({ error: "unavailable" }, { status: 503 });
+    // Degradación silenciosa: la landing oculta la sección sin datos (sin error en consola).
+    return NextResponse.json({ changes: [] }, { headers: { "Cache-Control": "no-store" } });
   }
 }
