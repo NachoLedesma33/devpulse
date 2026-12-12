@@ -9,7 +9,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
-import { listModelProviders, searchModels, type ModelWithEntity } from "@/lib/db/repositories";
+import {
+  listModelLifecycle,
+  listModelProviders,
+  searchModels,
+  type ModelLifecycle,
+  type ModelLifecycleEntry,
+  type ModelWithEntity,
+} from "@/lib/db/repositories";
 import { formatModelContext, formatModelPrice } from "@/lib/models/format";
 import { retirementStatusFromCapabilities } from "@/lib/models/retirement";
 import { formatDateTime, formatRelativeTime } from "@/lib/utils";
@@ -37,6 +44,111 @@ function parseContext(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
+const CATALOG_LABELS: Record<string, string> = {
+  "opencode-zen": "OpenCode Zen",
+  "opencode-go": "OpenCode Go",
+};
+
+function catalogLabel(capabilities: ModelWithEntity["model"]["capabilities"]): string | null {
+  const catalog = capabilities?.catalog;
+  if (typeof catalog !== "string" || catalog.trim() === "") return null;
+  return CATALOG_LABELS[catalog] ?? catalog;
+}
+
+function LifecycleEntries({
+  entries,
+  emptyText,
+}: {
+  entries: ModelLifecycleEntry[];
+  emptyText: string;
+}) {
+  if (entries.length === 0) {
+    return <p className="text-muted-foreground mt-3 text-sm">{emptyText}</p>;
+  }
+  return (
+    <ul className="mt-3 flex flex-col gap-2">
+      {entries.map(({ model, entity, detectedAt }) => (
+        <li className="flex flex-wrap items-baseline justify-between gap-2 text-sm" key={model.id}>
+          <Link
+            className="text-primary focus-visible:ring-ring rounded font-medium underline-offset-4 focus-visible:ring-2 focus-visible:outline-none hover:underline"
+            href={`/models/${model.id}`}
+          >
+            {model.name}
+          </Link>
+          <span className="text-muted-foreground text-xs">
+            {model.provider}
+            {detectedAt ? (
+              <>
+                {" · "}
+                <time
+                  dateTime={new Date(detectedAt).toISOString()}
+                  title={formatDateTime(detectedAt)}
+                >
+                  {formatRelativeTime(detectedAt)}
+                </time>
+              </>
+            ) : (
+              <> · {entity.externalKey}</>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LifecycleSection({ lifecycle }: { lifecycle: ModelLifecycle }) {
+  const sections = [
+    {
+      title: "Nuevos en el catálogo",
+      description: "Últimos modelos incorporados según el feed de cambios.",
+      entries: lifecycle.added,
+      emptyText: "Sin ingresos detectados todavía.",
+    },
+    {
+      title: "Dejaron de estar",
+      description: "Retiros confirmados tras dos corridas exitosas ausentes.",
+      entries: lifecycle.removed,
+      emptyText: "Sin retiros confirmados.",
+    },
+    {
+      title: "Deprecados en la fuente",
+      description: "La fuente los marca deprecated aunque sigan publicados.",
+      entries: lifecycle.deprecated,
+      emptyText: "Sin deprecados publicados por la fuente.",
+    },
+    {
+      title: "Posible retiro",
+      description: "Ausentes solo en la última corrida: todavía no se afirma el retiro.",
+      entries: lifecycle.possibleRetirement,
+      emptyText: "Ninguno en posible retiro.",
+    },
+    {
+      title: "Relanzados",
+      description: "Volvieron al catálogo después de haber salido.",
+      entries: lifecycle.restored,
+      emptyText: "Sin relanzamientos detectados.",
+    },
+  ];
+
+  return (
+    <section aria-label="Cambios del catálogo de modelos" className="mt-6">
+      <h2 className="text-lg font-semibold tracking-tight">Cambios del catálogo</h2>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        {sections.map((section) => (
+          <div className="border-border bg-card rounded-xl border p-4" key={section.title}>
+            <h3 className="font-semibold">{section.title}</h3>
+            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+              {section.description}
+            </p>
+            <LifecycleEntries entries={section.entries} emptyText={section.emptyText} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const provider = one(sp.provider);
@@ -50,15 +162,18 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
 
   let providers: string[] = [];
   let rows: ModelWithEntity[] = [];
+  let lifecycle: ModelLifecycle | null = null;
   let unavailable = false;
   try {
     const db = getDb();
-    const [providerRows, modelRows] = await Promise.all([
+    const [providerRows, modelRows, lifecycleRows] = await Promise.all([
       listModelProviders(db),
       searchModels(db, { provider, freeState, minContext, limit: 200 }),
+      listModelLifecycle(db, { limitPerSection: 10 }),
     ]);
     providers = providerRows;
     rows = modelRows;
+    lifecycle = lifecycleRows;
   } catch {
     unavailable = true;
   }
@@ -69,6 +184,7 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
       <FavoriteModelsSection
         models={rows.map(({ model }) => ({ id: model.id, name: model.name }))}
       />
+      {lifecycle ? <LifecycleSection lifecycle={lifecycle} /> : null}
       <div className="mt-6">
         {unavailable ? (
           <ErrorState
@@ -84,6 +200,7 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
           <ul className="flex flex-col gap-3">
             {rows.map(({ model, entity }) => {
               const retirement = retirementStatusFromCapabilities(model.capabilities);
+              const catalog = catalogLabel(model.capabilities);
               return (
                 <li className="border-border bg-card rounded-xl border p-4" key={model.id}>
                   <div className="flex flex-wrap items-center gap-2">
@@ -109,6 +226,11 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
                         Posible retiro
                       </span>
                     ) : null}
+                    {model.capabilities?.deprecated === true ? (
+                      <span className="border-border bg-muted text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium">
+                        Deprecado
+                      </span>
+                    ) : null}
                     <span className="ml-auto">
                       <FavoriteModelButton modelId={model.id} modelName={model.name} />
                     </span>
@@ -124,6 +246,12 @@ async function ModelsBody({ searchParams }: { searchParams: Promise<SearchParams
                       <dt className="font-medium">Contexto</dt>
                       <dd className="text-foreground">{formatModelContext(model.contextWindow)}</dd>
                     </div>
+                    {catalog ? (
+                      <div>
+                        <dt className="font-medium">Catálogo</dt>
+                        <dd className="text-foreground">{catalog}</dd>
+                      </div>
+                    ) : null}
                     <div>
                       <dt className="font-medium">Detectado</dt>
                       <dd className="text-foreground">

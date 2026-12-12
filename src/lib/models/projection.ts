@@ -66,6 +66,10 @@ export function projectionFromSnapshot(snapshot: SnapshotLike): ModelProjection 
       maxOutput: count(fields.maxOutput),
       modality: reported(fields.modality),
       priceUnit: reported(fields.priceUnit),
+      deprecated: fields.deprecated === true,
+      catalog: reported(fields.catalog),
+      modelType: reported(fields.modelType),
+      releaseDate: reported(fields.releaseDate),
     },
     freeState:
       freeStateRaw === "free" || freeStateRaw === "paid"
