@@ -11,7 +11,7 @@ test("sin sesión, Ajustes muestra demo de solo lectura sin login", async ({ pag
 
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ajustes");
-  await expect(page.getByText("Ajustes desactivados en la demo")).toBeVisible();
+  await expect(page.getByText("Configuración actual")).toBeVisible();
   await expect(page.getByRole("link", { name: "Ingresar" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Guardar" })).toHaveCount(0);
   await expect(page.getByText("En construcción")).toHaveCount(0);

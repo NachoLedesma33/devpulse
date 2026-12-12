@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getDb } from "@/lib/db/client";
 import { listReleasesWithPlatform, type ReleaseWithPlatform } from "@/lib/db/repositories";
 import { summaryFromHighlights } from "@/lib/releases/diff";
-import { formatDateTime } from "@/lib/utils";
+import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.releases);
 
@@ -144,9 +144,17 @@ async function ReleasesBody({
                     <span className="border-border text-muted-foreground rounded-full border px-2 py-0.5 text-xs">
                       {channelLabel(release.channel)}
                     </span>
-                    <span className="text-muted-foreground text-xs">
-                      {release.publishedAt ? formatDateTime(release.publishedAt) : "sin fecha"}
-                    </span>
+                    {release.publishedAt ? (
+                      <time
+                        className="text-muted-foreground text-xs"
+                        dateTime={new Date(release.publishedAt).toISOString()}
+                        title={formatDateTime(release.publishedAt)}
+                      >
+                        {formatRelativeTime(release.publishedAt)}
+                      </time>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">sin fecha</span>
+                    )}
                   </div>
                   {summary ? (
                     <p className="text-muted-foreground mt-2 line-clamp-2 text-sm">{summary}</p>

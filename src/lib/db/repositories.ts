@@ -339,7 +339,11 @@ export interface ChangeFilters {
   from?: number | undefined;
   /** Hasta (epoch ms, inclusive). */
   to?: number | undefined;
+  /** Texto libre: entidad, resumen o hecho (case-insensitive). */
+  q?: string | undefined;
   limit?: number | undefined;
+  /** Saltar N filas tras ordenar (paginación «cargar más»). */
+  offset?: number | undefined;
 }
 
 export interface ChangeWithEntity {
@@ -347,12 +351,22 @@ export interface ChangeWithEntity {
   entity: Entity;
 }
 
-/** Feed con filtros (F4-04): plataforma, tipo, severidad y rango de fechas. */
+/** Feed con filtros (F4-04): plataforma, tipo, severidad, fechas y texto libre `q`. */
 export async function searchChanges(
   db: Db,
   filters: ChangeFilters = {},
 ): Promise<ChangeWithEntity[]> {
-  const { platformId, entityId, changeType, severity, from, to, limit = 50 } = filters;
+  const {
+    platformId,
+    entityId,
+    changeType,
+    severity,
+    from,
+    to,
+    q,
+    limit = 50,
+    offset = 0,
+  } = filters;
   const where = [];
   if (platformId) where.push(eq(entities.platformId, platformId));
   if (entityId) where.push(eq(changes.entityId, entityId));
@@ -360,6 +374,16 @@ export async function searchChanges(
   if (severity) where.push(eq(changes.severity, severity));
   if (from !== undefined) where.push(gte(changes.detectedAt, new Date(from)));
   if (to !== undefined) where.push(lte(changes.detectedAt, new Date(to)));
+  const query = q?.trim();
+  if (query) {
+    const pattern = `%${query}%`;
+    const textMatch = or(
+      like(entities.externalKey, pattern),
+      like(changes.summary, pattern),
+      like(changes.hecho, pattern),
+    );
+    if (textMatch) where.push(textMatch);
+  }
 
   return db
     .select({ change: changes, entity: entities })
@@ -367,7 +391,8 @@ export async function searchChanges(
     .innerJoin(entities, eq(changes.entityId, entities.id))
     .where(where.length > 0 ? and(...where) : undefined)
     .orderBy(desc(changes.detectedAt))
-    .limit(limit);
+    .limit(limit)
+    .offset(Math.max(0, offset));
 }
 
 /** Plataformas para poblar los filtros del feed. */

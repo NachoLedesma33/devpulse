@@ -55,6 +55,7 @@ test("axe sin violaciones serias/críticas en modo oscuro", async ({ page }) => 
 
 test("el foco es visible en los controles principales del feed", async ({ page }) => {
   await page.goto("/feed");
+  await page.waitForLoadState("networkidle");
 
   const select = page.getByLabel("Severidad").first();
   await select.evaluate((element) => (element as HTMLElement).focus());

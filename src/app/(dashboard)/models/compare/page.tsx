@@ -18,7 +18,7 @@ import {
   formatModelModality,
   formatModelPrice,
 } from "@/lib/models/format";
-import { formatDateTime } from "@/lib/utils";
+import { formatRelativeTime } from "@/lib/utils";
 
 export const metadata = pageMetadata(PAGE_SEO.compare);
 
@@ -72,12 +72,12 @@ const ROWS: Row[] = [
   },
   {
     label: "Detectado",
-    value: ({ model }) => formatDateTime(model.firstSeenAt),
+    value: ({ model }) => formatRelativeTime(model.firstSeenAt),
     source: ({ entity }) => entity.canonicalUrl ?? "sin fuente",
   },
   {
     label: "Última lectura",
-    value: ({ model }) => formatDateTime(model.lastUpdatedAt),
+    value: ({ model }) => formatRelativeTime(model.lastUpdatedAt),
     source: ({ entity }) => entity.canonicalUrl ?? "sin fuente",
   },
 ];
