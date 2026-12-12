@@ -37,6 +37,21 @@ test("sin scroll horizontal a 375, 768 y 1280 px", async ({ page }) => {
   }
 });
 
+test("RSS copia la URL sin navegar al XML crudo", async ({ page }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/feed");
+  await page.waitForLoadState("networkidle");
+
+  const rss = page.getByRole("link", { name: /Copiar URL del feed RSS/i });
+  await expect(rss).toBeVisible();
+  await expect(rss).toHaveAttribute("href", "/feed/rss.xml");
+
+  await rss.click();
+
+  await expect(page.getByRole("status")).toBeVisible();
+  expect(page.url()).not.toContain("rss.xml");
+});
+
 test("la navegación es accesible por teclado", async ({ page }) => {
   await page.goto("/feed");
 

@@ -1,9 +1,8 @@
-import { Rss } from "lucide-react";
-
 import { PAGE_SEO, SITE_NAME, pageMetadata } from "@/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { RssCopyButton } from "@/components/changes/rss-copy-button";
 import { SeverityBadge } from "@/components/changes/severity-badge";
 import { FeedFilters, type FeedFilterValues } from "@/components/changes/feed-filters";
 import { Button } from "@/components/ui/button";
@@ -185,13 +184,7 @@ export default function FeedPage({ searchParams }: { searchParams: Promise<Searc
           Cambios detectados en el ecosistema, agrupados y con su evidencia. Cada entrada separa el
           hecho de la interpretación.
         </p>
-        <a
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex w-fit items-center gap-1.5 rounded text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
-          href="/feed/rss.xml"
-        >
-          <Rss aria-hidden="true" className="size-3.5" />
-          RSS
-        </a>
+        <RssCopyButton />
       </header>
       <Suspense fallback={<FeedFallback />}>
         <FeedBody searchParams={searchParams} />

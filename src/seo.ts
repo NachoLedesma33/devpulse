@@ -9,11 +9,21 @@ import type { Metadata } from "next";
  * - Vive fuera de `src/lib` a propósito: el core no puede importar `next`.
  */
 
-/** URL pública canónica (sin barra final). Configurable por entorno. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://devpulse.app").replace(
-  /\/+$/,
-  "",
-);
+/**
+ * URL pública canónica (sin barra final). Configurable por entorno.
+ * En Vercel sin `NEXT_PUBLIC_SITE_URL` se usa el dominio de producción del
+ * proyecto, nunca el placeholder: canonicals, RSS y sitemap deben apuntar
+ * al dominio real.
+ */
+const VERCEL_PRODUCTION_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/^https?:\/\//, "")}`
+  : undefined;
+
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  VERCEL_PRODUCTION_URL ??
+  "https://devpulse.app"
+).replace(/\/+$/, "");
 
 export const SITE_NAME = "DevPulse";
 export const SITE_DESCRIPTION =
