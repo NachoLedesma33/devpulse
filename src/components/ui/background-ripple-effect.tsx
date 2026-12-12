@@ -21,6 +21,7 @@ export const BackgroundRippleEffect = ({
   const [rippleKey, setRippleKey] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ rows, cols });
+  const [sized, setSized] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -34,6 +35,7 @@ export const BackgroundRippleEffect = ({
           ? prev
           : { cols: nextCols, rows: nextRows },
       );
+      setSized(true);
     };
     update();
     if (typeof ResizeObserver === "undefined") {
@@ -56,21 +58,23 @@ export const BackgroundRippleEffect = ({
     >
       <div className="relative h-full w-full overflow-hidden">
         <div className="pointer-events-none absolute inset-0 z-[2] h-full w-full overflow-hidden" />
-        <DivGrid
-          key={`base-${rippleKey}`}
-          className="opacity-50 blur-[0.5px]"
-          rows={size.rows}
-          cols={size.cols}
-          cellSize={cellSize}
-          borderColor="var(--cell-border-color)"
-          fillColor="var(--cell-fill-color)"
-          clickedCell={clickedCell}
-          onCellClick={(row, col) => {
-            setClickedCell({ row, col });
-            setRippleKey((k) => k + 1);
-          }}
-          interactive={interactive}
-        />
+        {sized ? (
+          <DivGrid
+            key={`base-${rippleKey}`}
+            className="opacity-50 blur-[0.5px]"
+            rows={size.rows}
+            cols={size.cols}
+            cellSize={cellSize}
+            borderColor="var(--cell-border-color)"
+            fillColor="var(--cell-fill-color)"
+            clickedCell={clickedCell}
+            onCellClick={(row, col) => {
+              setClickedCell({ row, col });
+              setRippleKey((k) => k + 1);
+            }}
+            interactive={interactive}
+          />
+        ) : null}
       </div>
     </div>
   );
