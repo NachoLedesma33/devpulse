@@ -151,3 +151,125 @@ describe("ModelCatalogAdapter (F5-01)", () => {
     expect(await denied.adapter.fetch(ctx)).toEqual([]);
   });
 });
+
+function makeOpenCodeAdapter(payload: string, url: string) {
+  const adapter = new ModelCatalogAdapter({ id: "opencode-models", kind: "model_catalog", url });
+  const ctx: FetchContext = {
+    allowlist: ["opencode.ai"],
+    timeoutMs: 10_000,
+    maxBytes: 2 * 1024 * 1024,
+    userAgent: "DevPulse/1.0",
+    now: new Date("2026-12-08T00:00:00.000Z"),
+    fetch: async () => ({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: payload,
+      url,
+      truncated: false,
+    }),
+  };
+  return { adapter, ctx };
+}
+
+describe("ModelCatalogAdapter OpenCode Zen/Go", () => {
+  it("Zen: precio por 1M directo, proveedor desde canonical_id, contexto desde limit", async () => {
+    const zenUrl = "https://opencode.ai/inference/v1/models";
+    const payload = JSON.stringify({
+      data: [
+        {
+          id: "big-pickle",
+          name: "Big Pickle",
+          type: "chat",
+          description: "Modelo gratuito de prueba.",
+          family: "big-pickle",
+          release_date: "2025-10-17",
+          modalities: { input: ["text"], output: ["text"] },
+          limit: { context: 200_000, output: 32_000 },
+          cost: { text: { input: { price: 0 }, output: { price: 0 } } },
+        },
+        {
+          id: "mimo-v2.6-flash",
+          name: "MiMo-V2.6-Flash",
+          canonical_id: "xiaomi/mimo-v2.6-flash",
+          type: "chat",
+          deprecated: true,
+          modalities: { input: ["text", "image"], output: ["text"] },
+          limit: { context: 131_072, output: 8192 },
+          cost: { text: { input: { price: 0.1 }, output: { price: 0.4 } } },
+        },
+        { id: "sin-datos", name: "Sin datos" },
+      ],
+    });
+    const { adapter, ctx } = makeOpenCodeAdapter(payload, zenUrl);
+    const docs = await adapter.fetch(ctx);
+    expect(docs).toHaveLength(3);
+
+    const free = await adapter.normalize(docs[0]!);
+    expect(free.canonicalUrl).toBe("https://opencode.ai/docs/zen");
+    expect(free.publishedAt).toBe(Date.parse("2025-10-17"));
+    expect(free.fields).toMatchObject({
+      provider: "opencode",
+      inputPrice: "0.000000",
+      outputPrice: "0.000000",
+      freeState: "free",
+      contextWindow: 200_000,
+      maxOutput: 32_000,
+      modality: "text->text",
+      catalog: "opencode-zen",
+      modelType: "chat",
+      deprecated: false,
+    });
+
+    const paid = await adapter.normalize(docs[1]!);
+    expect(paid.fields).toMatchObject({
+      provider: "xiaomi",
+      canonicalId: "xiaomi/mimo-v2.6-flash",
+      inputPrice: "0.100000",
+      outputPrice: "0.400000",
+      freeState: "paid",
+      modality: "text+image->text",
+      deprecated: true,
+    });
+
+    const unknown = await adapter.normalize(docs[2]!);
+    expect(unknown.fields).toMatchObject({
+      inputPrice: NOT_REPORTED,
+      outputPrice: NOT_REPORTED,
+      contextWindow: NOT_REPORTED,
+      freeState: "unknown",
+      catalog: "opencode-zen",
+    });
+  });
+
+  it("Go: catalog opencode-go y canonical de docs Go", async () => {
+    const goUrl = "https://opencode.ai/inference/go/v1/models";
+    const payload = JSON.stringify({
+      data: [
+        {
+          id: "deepseek-v4.1-flash",
+          name: "DeepSeek V4.1 Flash",
+          canonical_id: "deepseek/deepseek-v4.1-flash-1017",
+          type: "chat",
+          modalities: { input: ["text", "image/jpeg"], output: ["text"] },
+          limit: { context: 1_000_000, output: 384_000 },
+          cost: { text: { input: { price: 0.15 }, output: { price: 0.6 } } },
+        },
+      ],
+    });
+    const { adapter, ctx } = makeOpenCodeAdapter(payload, goUrl);
+    const [doc] = await adapter.fetch(ctx);
+    const normalized = await adapter.normalize(doc!);
+
+    expect(normalized.canonicalUrl).toBe("https://opencode.ai/docs/go");
+    expect(normalized.fields).toMatchObject({
+      provider: "deepseek",
+      inputPrice: "0.150000",
+      outputPrice: "0.600000",
+      freeState: "paid",
+      contextWindow: 1_000_000,
+      maxOutput: 384_000,
+      modality: "text+image/jpeg->text",
+      catalog: "opencode-go",
+    });
+  });
+});
