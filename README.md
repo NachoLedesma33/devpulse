@@ -5,7 +5,7 @@
 Detecta qué cambió —modelos nuevos, precios, límites, releases, promociones— y te lo muestra
 ordenado, con la evidencia a un clic. Sin que tengas que revisar diez sitios todos los días.
 
-> 🚀 **Demo en vivo:** `[LINK_A_LA_DEMO]` <!-- reemplazar por la URL pública de Vercel -->
+> 🚀 **Demo en vivo:** https://devpulse-weld-three.vercel.app
 
 ---
 
