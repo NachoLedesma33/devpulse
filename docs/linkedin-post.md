@@ -1,8 +1,8 @@
 # Post de LinkedIn — DevPulse
 
-> **Cómo usar:** copiar una versión, reemplazar `[LINK_A_LA_DEMO]` por la URL pública y
-> `[LINK_AL_REPO]` por el repo. Publicar con una captura del Feed o de Modelos. El link de la
-> demo conviene pegarlo también en el primer comentario (LinkedIn penaliza links en el post).
+> **Cómo usar:** copiar una versión tal cual (links ya puestos) y publicar con una captura del
+> Feed o de Modelos. Pegar el link de la demo también en el primer comentario: LinkedIn
+> penaliza links en el post.
 
 ---
 
@@ -16,13 +16,14 @@ Por eso construí **DevPulse** 📡 — un radar que monitorea fuentes públicas
 
 Qué podés ver hoy:
 • Un feed con los últimos cambios del ecosistema, clasificados por severidad
-• Catálogo de modelos con precios y capacidades, con comparador lado a lado
-• Releases y promociones recientes en un solo lugar
+• Catálogo de modelos con precios y capacidades, con comparador lado a lado — ahora también OpenCode Zen y Go
+• Cambios del catálogo en un solo lugar: nuevos, deprecados, retirados y relanzados
+• Releases y promociones recientes
 
-Es open source y está en desarrollo activo: estoy construyendo en público y sumando secciones (historial completo por herramienta, transparencia de fuentes, alertas configurables).
+Es open source y está en desarrollo activo: estoy construyendo en público (transparencia de fuentes y alertas por email, en camino).
 
-Probálo acá 👉 [LINK_A_LA_DEMO]
-Repo: [LINK_AL_REPO]
+Probalo acá 👉 https://devpulse-weld-three.vercel.app
+Repo: https://github.com/NachoLedesma33/devpulse
 
 ¿Vos cómo te mantenés actualizado en este ecosistema? Me interesa leerlos.
 
@@ -32,11 +33,11 @@ Repo: [LINK_AL_REPO]
 
 ## Versión B — Corta / update
 
-📡 DevPulse sigue creciendo: ya recolecta cada 30 minutos de fuentes reales y detectó cientos de modelos con sus precios actualizados.
+📡 DevPulse sigue creciendo: ya recolecta cada 30 minutos de fuentes reales — OpenRouter, OpenCode Zen y Go — y detectó cientos de modelos con sus precios actualizados.
 
 La idea es simple: el ecosistema de IA cambia todos los días; DevPulse lo vigila por vos y te muestra qué cambió, cuándo y con qué evidencia.
 
-Probá la demo 👉 [LINK_A_LA_DEMO]
+Probá la demo 👉 https://devpulse-weld-three.vercel.app
 
 #IA #DevTools #OpenSource #BuildInPublic
 
@@ -48,9 +49,9 @@ Pasé más tiempo revisando páginas de precios que escribiendo código. Cada pr
 
 Así nació DevPulse: un radar que vigila las fuentes públicas del ecosistema de IA cada 30 minutos y registra cada cambio (un precio, un límite, una versión nueva) con su enlace a la fuente.
 
-Hoy podés explorar el feed de cambios, el catálogo de modelos con comparador, releases y promociones.
+Hoy podés explorar el feed de cambios, el catálogo de modelos con comparador, releases y promociones. El catálogo ya separa nuevos, deprecados y retirados.
 
-Demo: [LINK_A_LA_DEMO] · Código: [LINK_AL_REPO]
+Demo: https://devpulse-weld-three.vercel.app · Código: https://github.com/NachoLedesma33/devpulse
 
 Si te pasa lo mismo, contame qué herramienta seguís de cerca.
 
