@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 
 import type { NormalizedDocument } from "@/lib/collectors/types";
 import type { Db } from "@/lib/db/client";
-import { changes, entities, snapshots, sources } from "@/lib/db/schema";
+import { changes, entities, snapshots, sources, type NewChange } from "@/lib/db/schema";
 import {
   asSourceKind,
   buildEvidence,
@@ -22,7 +22,21 @@ import { detectChange } from "./detector";
  * cada par consecutivo (A→B→C): el cambio de C lleva `previous_snapshot_id = B`.
  * La inserción usa `dedupe_key` único con `onConflictDoNothing`, de modo que
  * reprocesar la misma serie inserta 0 cambios nuevos.
+ *
+ * `detectChangesForEntities` agrupa la lectura y la inserción por lotes (F8)
+ * para evitar un roundtrip por entidad contra la BD remota.
  */
+
+const CHUNK = 100;
+
+function chunks<T>(items: readonly T[], size = CHUNK): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size) as T[]);
+  }
+  return out;
+}
+
 export interface DetectChangesParams {
   db: Db;
   entityId: string;
@@ -36,55 +50,81 @@ export interface DetectChangesResult {
 export async function detectAndPersistChanges(
   params: DetectChangesParams,
 ): Promise<DetectChangesResult> {
-  const { db, entityId } = params;
+  return detectChangesForEntities({ db: params.db, entityIds: [params.entityId] });
+}
 
-  const [scope] = await db
-    .select({ kind: sources.kind })
-    .from(entities)
-    .innerJoin(sources, eq(entities.sourceId, sources.id))
-    .where(eq(entities.id, entityId));
-  const sourceKind = asSourceKind(scope?.kind);
+export interface DetectChangesBatchParams {
+  db: Db;
+  entityIds: readonly string[];
+}
 
-  const rows = await db
-    .select()
-    .from(snapshots)
-    .where(eq(snapshots.entityId, entityId))
-    .orderBy(asc(snapshots.capturedAt), asc(snapshots.id));
+/** Detecta y persiste cambios para varias entidades en lotes. */
+export async function detectChangesForEntities(
+  params: DetectChangesBatchParams,
+): Promise<DetectChangesResult> {
+  const { db, entityIds } = params;
+  const uniqueIds = [...new Set(entityIds)];
+  if (uniqueIds.length === 0) return { inserted: 0, skipped: 0 };
 
-  let inserted = 0;
-  let skipped = 0;
+  const kindByEntity = new Map<string, ReturnType<typeof asSourceKind>>();
+  const snapshotsByEntity = new Map<string, (typeof snapshots.$inferSelect)[]>();
 
-  for (let i = 0; i < rows.length; i++) {
-    const current = rows[i];
-    if (!current) continue;
-    const previous = i > 0 ? rows[i - 1] : undefined;
+  for (const idChunk of chunks(uniqueIds)) {
+    const scopes = await db
+      .select({ id: entities.id, kind: sources.kind })
+      .from(entities)
+      .innerJoin(sources, eq(entities.sourceId, sources.id))
+      .where(inArray(entities.id, idChunk));
+    for (const scope of scopes) {
+      kindByEntity.set(scope.id, asSourceKind(scope.kind));
+    }
 
-    const draft = detectChange({
-      entityId,
-      current: current.payload as NormalizedDocument,
-      previous: previous ? (previous.payload as NormalizedDocument) : null,
-      previousHash: previous?.contentHash ?? null,
-      newHash: current.contentHash,
-      evidenceUrl: current.sourceUrl ?? null,
-    });
-    if (!draft) continue;
+    const rows = await db
+      .select()
+      .from(snapshots)
+      .where(inArray(snapshots.entityId, idChunk))
+      .orderBy(asc(snapshots.entityId), asc(snapshots.capturedAt), asc(snapshots.id));
+    for (const row of rows) {
+      const list = snapshotsByEntity.get(row.entityId) ?? [];
+      list.push(row);
+      snapshotsByEntity.set(row.entityId, list);
+    }
+  }
 
-    const rule = matchRule(draft.changeType);
-    const confidence = confidenceFor({
-      sourceKind,
-      completeness: fieldCompleteness((current.payload as NormalizedDocument).fields),
-      hasEvidenceUrl: draft.evidenceUrl !== null,
-    });
-    const evidence = buildEvidence({
-      changeType: draft.changeType,
-      summary: draft.summary,
-      rule,
-      evidenceUrl: draft.evidenceUrl,
-    });
+  const drafts: NewChange[] = [];
+  for (const entityId of uniqueIds) {
+    const rows = snapshotsByEntity.get(entityId) ?? [];
+    const sourceKind = kindByEntity.get(entityId) ?? asSourceKind(undefined);
 
-    const created = await db
-      .insert(changes)
-      .values({
+    for (let i = 0; i < rows.length; i++) {
+      const current = rows[i];
+      if (!current) continue;
+      const previous = i > 0 ? rows[i - 1] : undefined;
+
+      const draft = detectChange({
+        entityId,
+        current: current.payload as NormalizedDocument,
+        previous: previous ? (previous.payload as NormalizedDocument) : null,
+        previousHash: previous?.contentHash ?? null,
+        newHash: current.contentHash,
+        evidenceUrl: current.sourceUrl ?? null,
+      });
+      if (!draft) continue;
+
+      const rule = matchRule(draft.changeType);
+      const confidence = confidenceFor({
+        sourceKind,
+        completeness: fieldCompleteness((current.payload as NormalizedDocument).fields),
+        hasEvidenceUrl: draft.evidenceUrl !== null,
+      });
+      const evidence = buildEvidence({
+        changeType: draft.changeType,
+        summary: draft.summary,
+        rule,
+        evidenceUrl: draft.evidenceUrl,
+      });
+
+      drafts.push({
         id: randomUUID(),
         entityId,
         snapshotId: current.id,
@@ -101,13 +141,19 @@ export async function detectAndPersistChanges(
         changedFields: draft.changedFields as Record<string, unknown>,
         evidenceUrl: draft.evidenceUrl,
         dedupeKey: draft.dedupeKey,
-      })
-      .onConflictDoNothing({ target: changes.dedupeKey })
-      .returning({ id: changes.id });
-
-    if (created.length > 0) inserted += 1;
-    else skipped += 1;
+      });
+    }
   }
 
-  return { inserted, skipped };
+  let inserted = 0;
+  for (const group of chunks(drafts)) {
+    const created = await db
+      .insert(changes)
+      .values(group)
+      .onConflictDoNothing({ target: changes.dedupeKey })
+      .returning({ id: changes.id });
+    inserted += created.length;
+  }
+
+  return { inserted, skipped: drafts.length - inserted };
 }

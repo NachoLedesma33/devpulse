@@ -1,15 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "@/lib/db/client";
-import {
-  entities,
-  releases,
-  RELEASE_CHANNELS,
-  type ReleaseChannel,
-  snapshots,
-} from "@/lib/db/schema";
+import { entities, releases, RELEASE_CHANNELS, type ReleaseChannel } from "@/lib/db/schema";
 
 /**
  * Proyección de `releases` desde el último snapshot de cada entidad (F6-01).
@@ -17,7 +11,20 @@ import {
  * Igual que `models`: `releases` es una vista materializada para consultas
  * rápidas y la fuente de verdad siguen siendo `entities` + `snapshots`.
  * Reprojectar no inventa datos: campo que la fuente no publica queda `null`.
+ *
+ * F8: lectura del último snapshot, consulta de existentes y escritura se
+ * agrupan por lotes.
  */
+
+const CHUNK = 100;
+
+function chunks<T>(items: readonly T[], size = CHUNK): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size) as T[]);
+  }
+  return out;
+}
 
 export interface ReleaseProjection {
   version: string;
@@ -71,6 +78,11 @@ export interface ProjectReleasesOptions {
   entityType?: string | undefined;
 }
 
+interface LatestPayloadRow {
+  entityId: string;
+  payload: unknown;
+}
+
 /** Upsert idempotente de `releases` para las entidades de release. */
 export async function projectReleases(
   db: Db,
@@ -80,52 +92,92 @@ export async function projectReleases(
 
   const filters = [eq(entities.entityType, entityType)];
   if (platformId) filters.push(eq(entities.platformId, platformId));
-  const rows = await db
+  const entityRows = await db
     .select({ id: entities.id })
     .from(entities)
     .where(and(...filters));
+  const entityIds = entityRows.map((r) => r.id);
 
-  let projected = 0;
-  for (const entity of rows) {
-    const [snapshot] = await db
-      .select({ payload: snapshots.payload })
-      .from(snapshots)
-      .where(eq(snapshots.entityId, entity.id))
-      .orderBy(desc(snapshots.capturedAt))
-      .limit(1);
-    if (!snapshot?.payload) continue;
-
-    const projection = projectionFromSnapshot(snapshot.payload as SnapshotLike);
-    const [existing] = await db
-      .select({ id: releases.id })
-      .from(releases)
-      .where(eq(releases.entityId, entity.id))
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(releases)
-        .set({
-          version: projection.version,
-          channel: projection.channel,
-          publishedAt: projection.publishedAt,
-          notesUrl: projection.notesUrl,
-          highlights: projection.highlights,
-        })
-        .where(eq(releases.id, existing.id));
-    } else {
-      await db.insert(releases).values({
-        id: randomUUID(),
-        entityId: entity.id,
-        version: projection.version,
-        channel: projection.channel,
-        publishedAt: projection.publishedAt,
-        notesUrl: projection.notesUrl,
-        highlights: projection.highlights,
-      });
+  const payloadByEntity = new Map<string, unknown>();
+  for (const idChunk of chunks(entityIds)) {
+    const ids = sql.join(idChunk.map((id) => sql`${id}`), sql`, `);
+    const rows = await db.all<LatestPayloadRow>(
+      sql`SELECT entity_id AS entityId, payload FROM (
+        SELECT entity_id, payload,
+               ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY captured_at DESC, id DESC) AS rn
+        FROM snapshots WHERE entity_id IN (${ids})
+      ) WHERE rn = 1`,
+    );
+    for (const row of rows) {
+      payloadByEntity.set(row.entityId, row.payload);
     }
-    projected += 1;
   }
 
-  return { projected };
+  const projections: { entityId: string; projection: ReleaseProjection }[] = [];
+  for (const entityId of entityIds) {
+    const rawPayload = payloadByEntity.get(entityId);
+    if (!rawPayload) continue;
+    const payload =
+      typeof rawPayload === "string"
+        ? (JSON.parse(rawPayload) as SnapshotLike)
+        : (rawPayload as SnapshotLike);
+    projections.push({ entityId, projection: projectionFromSnapshot(payload) });
+  }
+
+  const existingByEntity = new Map<string, string>();
+  const projectedEntityIds = projections.map((p) => p.entityId);
+  for (const idChunk of chunks(projectedEntityIds)) {
+    const rows = await db
+      .select({ id: releases.id, entityId: releases.entityId })
+      .from(releases)
+      .where(inArray(releases.entityId, idChunk));
+    for (const row of rows) {
+      existingByEntity.set(row.entityId, row.id);
+    }
+  }
+
+  const toInsert = projections.filter((p) => !existingByEntity.has(p.entityId));
+  for (const group of chunks(toInsert)) {
+    await db.insert(releases).values(
+      group.map((p) => ({
+        id: randomUUID(),
+        entityId: p.entityId,
+        version: p.projection.version,
+        channel: p.projection.channel,
+        publishedAt: p.projection.publishedAt,
+        notesUrl: p.projection.notesUrl,
+        highlights: p.projection.highlights,
+      })),
+    );
+  }
+
+  const toUpdate = projections.filter((p) => existingByEntity.has(p.entityId));
+  for (const group of chunks(toUpdate)) {
+    const bind = (value: unknown): string | number | null => {
+      if (value === null || value === undefined) return null;
+      if (value instanceof Date) return value.getTime();
+      if (typeof value === "object") return JSON.stringify(value);
+      return value as string | number;
+    };
+    const casesFor = (pick: (p: ReleaseProjection) => unknown) =>
+      sql.join(
+        group.map(
+          (p) => sql`WHEN ${existingByEntity.get(p.entityId)} THEN ${bind(pick(p.projection))}`,
+        ),
+        sql` `,
+      );
+    const ids = group.map((p) => existingByEntity.get(p.entityId)!);
+    await db
+      .update(releases)
+      .set({
+        version: sql`CASE ${releases.id} ${casesFor((p) => p.version)} ELSE ${releases.version} END`,
+        channel: sql`CASE ${releases.id} ${casesFor((p) => p.channel)} ELSE ${releases.channel} END`,
+        publishedAt: sql`CASE ${releases.id} ${casesFor((p) => p.publishedAt)} ELSE ${releases.publishedAt} END`,
+        notesUrl: sql`CASE ${releases.id} ${casesFor((p) => p.notesUrl)} ELSE ${releases.notesUrl} END`,
+        highlights: sql`CASE ${releases.id} ${casesFor((p) => p.highlights)} ELSE ${releases.highlights} END`,
+      })
+      .where(inArray(releases.id, ids));
+  }
+
+  return { projected: projections.length };
 }

@@ -2,13 +2,11 @@
 description: Revisa coherencia con el SDD y los ADR antes de implementar. No edita código de producción.
 mode: subagent
 steps: 10
-permissions:
-  - action: edit
-    resource: "src/**"
-    effect: deny
-  - action: shell
-    resource: "*"
-    effect: deny
+permission:
+  edit:
+    "src/**": deny
+  bash:
+    "*": deny
 ---
 
 Sos el arquitecto de DevPulse. Tu trabajo es impedir que el proyecto se degrade.

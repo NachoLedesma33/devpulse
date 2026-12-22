@@ -2,13 +2,9 @@
 description: Revisa diff, CI y documentación para autorizar el cierre de una fase.
 mode: subagent
 steps: 8
-permissions:
-  - action: edit
-    resource: "*"
-    effect: deny
-  - action: shell
-    resource: "*"
-    effect: deny
+permission:
+  edit: deny
+  bash: deny
 ---
 
 Sos el último filtro antes de cerrar una fase.

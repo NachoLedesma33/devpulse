@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { NOT_REPORTED } from "@/lib/collectors/adapters/model-catalog";
 import type { Db } from "@/lib/db/client";
-import { entities, models, snapshots } from "@/lib/db/schema";
+import { entities, models, type NewModel } from "@/lib/db/schema";
 
 /**
  * Proyección de `models` desde el último snapshot de cada entidad (F5-01).
@@ -14,7 +14,20 @@ import { entities, models, snapshots } from "@/lib/db/schema";
  * siguen siendo `entities` + `snapshots`: reproyectar nunca inventa datos,
  * los campos no publicados quedan en `null` pero el snapshot conserva el
  * sentinela `__not_reported__`.
+ *
+ * F8: el último snapshot y el upsert se agrupan por lotes en vez de un
+ * roundtrip por entidad.
  */
+
+const CHUNK = 100;
+
+function chunks<T>(items: readonly T[], size = CHUNK): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size) as T[]);
+  }
+  return out;
+}
 
 export type ModelFreeState = "free" | "paid" | "unknown";
 export type ModelAvailability = "available" | "unknown" | "retired";
@@ -88,6 +101,11 @@ export interface ProjectModelsOptions {
   now?: Date | undefined;
 }
 
+interface LatestPayloadRow {
+  entityId: string;
+  payload: unknown;
+}
+
 /** Upsert idempotente de `models` para las entidades del catálogo. */
 export async function projectModels(
   db: Db,
@@ -97,56 +115,74 @@ export async function projectModels(
 
   const filters = [eq(entities.entityType, entityType)];
   if (platformId) filters.push(eq(entities.platformId, platformId));
-  const rows = await db
+  const entityRows = await db
     .select({ id: entities.id })
     .from(entities)
     .where(and(...filters));
 
-  let projected = 0;
-  for (const entity of rows) {
-    const [snapshot] = await db
-      .select({ payload: snapshots.payload })
-      .from(snapshots)
-      .where(eq(snapshots.entityId, entity.id))
-      .orderBy(desc(snapshots.capturedAt))
-      .limit(1);
-    if (!snapshot?.payload) continue;
+  const entityIds = entityRows.map((r) => r.id);
+  const payloadByEntity = new Map<string, unknown>();
+  for (const idChunk of chunks(entityIds)) {
+    const ids = sql.join(idChunk.map((id) => sql`${id}`), sql`, `);
+    const rows = await db.all<LatestPayloadRow>(
+      sql`SELECT entity_id AS entityId, payload FROM (
+        SELECT entity_id, payload,
+               ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY captured_at DESC, id DESC) AS rn
+        FROM snapshots WHERE entity_id IN (${ids})
+      ) WHERE rn = 1`,
+    );
+    for (const row of rows) {
+      payloadByEntity.set(row.entityId, row.payload);
+    }
+  }
 
-    const projection = projectionFromSnapshot(snapshot.payload as SnapshotLike);
+  const values: NewModel[] = [];
+  for (const entityId of entityIds) {
+    const rawPayload = payloadByEntity.get(entityId);
+    if (!rawPayload) continue;
+    const payload =
+      typeof rawPayload === "string"
+        ? (JSON.parse(rawPayload) as SnapshotLike)
+        : (rawPayload as SnapshotLike);
+    const projection = projectionFromSnapshot(payload);
+    values.push({
+      id: randomUUID(),
+      entityId,
+      name: projection.name,
+      provider: projection.provider,
+      inputPrice: projection.inputPrice,
+      outputPrice: projection.outputPrice,
+      currency: projection.currency,
+      contextWindow: projection.contextWindow,
+      capabilities: projection.capabilities,
+      freeState: projection.freeState,
+      availability: projection.availability,
+      firstSeenAt: now,
+      lastUpdatedAt: now,
+    });
+  }
+
+  const excluded = (column: { name: string }) => sql.raw(`excluded."${column.name}"`);
+  for (const group of chunks(values)) {
     await db
       .insert(models)
-      .values({
-        id: randomUUID(),
-        entityId: entity.id,
-        name: projection.name,
-        provider: projection.provider,
-        inputPrice: projection.inputPrice,
-        outputPrice: projection.outputPrice,
-        currency: projection.currency,
-        contextWindow: projection.contextWindow,
-        capabilities: projection.capabilities,
-        freeState: projection.freeState,
-        availability: projection.availability,
-        firstSeenAt: now,
-        lastUpdatedAt: now,
-      })
+      .values(group)
       .onConflictDoUpdate({
         target: models.entityId,
         set: {
-          name: projection.name,
-          provider: projection.provider,
-          inputPrice: projection.inputPrice,
-          outputPrice: projection.outputPrice,
-          currency: projection.currency,
-          contextWindow: projection.contextWindow,
-          capabilities: projection.capabilities,
-          freeState: projection.freeState,
-          availability: projection.availability,
-          lastUpdatedAt: now,
+          name: excluded(models.name),
+          provider: excluded(models.provider),
+          inputPrice: excluded(models.inputPrice),
+          outputPrice: excluded(models.outputPrice),
+          currency: excluded(models.currency),
+          contextWindow: excluded(models.contextWindow),
+          capabilities: excluded(models.capabilities),
+          freeState: excluded(models.freeState),
+          availability: excluded(models.availability),
+          lastUpdatedAt: excluded(models.lastUpdatedAt),
         },
       });
-    projected += 1;
   }
 
-  return { projected };
+  return { projected: values.length };
 }

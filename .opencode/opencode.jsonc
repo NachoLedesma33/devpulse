@@ -3,20 +3,23 @@
 
   // Permisos por defecto cerrados, con allowlist de verificación (OPENCODE_AGENT_SETUP §2).
   // El push a main lo hace el humano: branch protection + esta regla.
-  "permissions": [
-    { "action": "shell", "resource": "*", "effect": "ask" },
-    { "action": "shell", "resource": "npm run *", "effect": "allow" },
-    { "action": "shell", "resource": "npm ci", "effect": "allow" },
-    { "action": "shell", "resource": "npx drizzle-kit *", "effect": "allow" },
-    { "action": "shell", "resource": "git status *", "effect": "allow" },
-    { "action": "shell", "resource": "git diff *", "effect": "allow" },
-    { "action": "shell", "resource": "git log *", "effect": "allow" },
-    { "action": "shell", "resource": "git push *", "effect": "deny" },
-    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
-    { "action": "external_directory", "resource": "*", "effect": "deny" },
-    { "action": "webfetch", "resource": "*", "effect": "allow" },
-    { "action": "skill", "resource": "*", "effect": "allow" },
-  ],
+  // Formato V1 (opencode 1.x): `permission` objeto, `bash` en vez de `shell`.
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "npm run *": "allow",
+      "npm ci": "allow",
+      "npx drizzle-kit *": "allow",
+      "git status *": "allow",
+      "git diff *": "allow",
+      "git log *": "allow",
+      "git push *": "deny",
+      "rm -rf *": "deny",
+    },
+    "external_directory": { "*": "deny" },
+    "webfetch": "allow",
+    "skill": "allow",
+  },
 
   // `steps` es el único límite de iteraciones que OpenCode impone de verdad (§5.1).
   // El resto (retries, tiempo, concurrencia, detección de loop) es proceso verificable.
