@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import type { Db } from "@/lib/db/client";
 import { entities, snapshots } from "@/lib/db/schema";
@@ -14,7 +14,22 @@ import type { NormalizedDocument } from "./types";
  * (`platformId` + `entityType` + `externalKey`, índice único del esquema) y
  * guarda un snapshot solo cuando el `contentHash` difiere del último. Así dos
  * corridas con el mismo contenido no duplican entidades ni snapshots.
+ *
+ * Las consultas se agrupan por lotes (F8): en lugar de ~4 queries secuenciales
+ * por documento contra la BD remota, se resuelven entidades y últimos snapshots
+ * en bloques y se insertan/actualizan en lote dentro de una sola transacción.
  */
+
+const CHUNK = 200;
+
+function chunks<T>(items: readonly T[], size = CHUNK): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size) as T[]);
+  }
+  return out;
+}
+
 export interface PersistParams {
   db: Db;
   sourceId: string;
@@ -31,6 +46,13 @@ export interface PersistResult {
   snapshotsInserted: number;
   /** IDs de entidad tocados (para detección de cambios posterior). */
   entityIds: string[];
+  /** IDs de entidad con un snapshot nuevo (únicos candidatos a nuevos cambios). */
+  changedEntityIds: string[];
+}
+
+interface LatestSnapshotRow {
+  entityId: string;
+  contentHash: string;
 }
 
 export async function persistDocuments(params: PersistParams): Promise<PersistResult> {
@@ -38,77 +60,117 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
   const nowDate = new Date(now);
 
   return db.transaction(async (tx) => {
-    let entitiesCreated = 0;
-    let entitiesUpdated = 0;
-    let snapshotsInserted = 0;
-    const entityIds: string[] = [];
+    const externalKeys = [...new Set(docs.map((d) => d.externalKey))];
+    const entityTypes = [...new Set(docs.map((d) => d.entityType))];
+    const keyOf = (entityType: string, externalKey: string) => `${entityType}\0${externalKey}`;
 
-    for (const doc of docs) {
-      const [existing] = await tx
-        .select({ id: entities.id })
+    const existingByKey = new Map<string, string>();
+    for (const keyChunk of chunks(externalKeys)) {
+      const rows = await tx
+        .select({
+          id: entities.id,
+          entityType: entities.entityType,
+          externalKey: entities.externalKey,
+        })
         .from(entities)
         .where(
           and(
             eq(entities.platformId, platformId),
-            eq(entities.entityType, doc.entityType),
-            eq(entities.externalKey, doc.externalKey),
+            inArray(entities.entityType, entityTypes),
+            inArray(entities.externalKey, keyChunk),
           ),
-        )
-        .limit(1);
+        );
+      for (const row of rows) {
+        existingByKey.set(keyOf(row.entityType, row.externalKey), row.id);
+      }
+    }
 
-      let entityId: string;
-      const canonicalUrl = doc.canonicalUrl ?? null;
+    const resolved = docs.map((doc) => {
+      const key = keyOf(doc.entityType, doc.externalKey);
+      const existingId = existingByKey.get(key);
+      return {
+        doc,
+        entityId: existingId ?? randomUUID(),
+        existing: existingId !== undefined,
+      };
+    });
 
-      if (!existing) {
-        entityId = randomUUID();
-        await tx.insert(entities).values({
-          id: entityId,
+    const newRows = resolved.filter((r) => !r.existing);
+    for (const group of chunks(newRows)) {
+      await tx.insert(entities).values(
+        group.map((r) => ({
+          id: r.entityId,
           platformId,
           sourceId,
-          entityType: doc.entityType,
-          externalKey: doc.externalKey,
-          canonicalUrl,
+          entityType: r.doc.entityType,
+          externalKey: r.doc.externalKey,
+          canonicalUrl: r.doc.canonicalUrl ?? null,
           firstSeenAt: nowDate,
           lastSeenAt: nowDate,
-        });
-        entitiesCreated += 1;
-      } else {
-        entityId = existing.id;
-        await tx
-          .update(entities)
-          .set({ lastSeenAt: nowDate, canonicalUrl })
-          .where(eq(entities.id, entityId));
-        entitiesUpdated += 1;
+        })),
+      );
+    }
+
+    const updateRows = resolved.filter((r) => r.existing);
+    for (const group of chunks(updateRows)) {
+      const cases = sql.join(
+        group.map((r) => sql`WHEN ${r.entityId} THEN ${r.doc.canonicalUrl ?? null}`),
+        sql` `,
+      );
+      await tx
+        .update(entities)
+        .set({
+          lastSeenAt: nowDate,
+          canonicalUrl: sql`CASE ${entities.id} ${cases} ELSE ${entities.canonicalUrl} END`,
+        })
+        .where(
+          inArray(
+            entities.id,
+            group.map((r) => r.entityId),
+          ),
+        );
+    }
+
+    const allEntityIds = [...new Set(resolved.map((r) => r.entityId))];
+    const latestByEntity = new Map<string, string>();
+    for (const idChunk of chunks(allEntityIds)) {
+      const ids = sql.join(
+        idChunk.map((id) => sql`${id}`),
+        sql`, `,
+      );
+      const rows = await tx.all<LatestSnapshotRow>(
+        sql`SELECT entity_id AS entityId, content_hash AS contentHash FROM (
+          SELECT entity_id, content_hash,
+                 ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY captured_at DESC, id DESC) AS rn
+          FROM snapshots WHERE entity_id IN (${ids})
+        ) WHERE rn = 1`,
+      );
+      for (const row of rows) {
+        latestByEntity.set(row.entityId, row.contentHash);
       }
+    }
 
-      entityIds.push(entityId);
-
-      const [lastSnapshot] = await tx
-        .select({ contentHash: snapshots.contentHash })
-        .from(snapshots)
-        .where(eq(snapshots.entityId, entityId))
-        .orderBy(desc(snapshots.capturedAt))
-        .limit(1);
-
-      if (!lastSnapshot || lastSnapshot.contentHash !== doc.contentHash) {
-        await tx.insert(snapshots).values({
+    const toSnapshot = resolved.filter((r) => latestByEntity.get(r.entityId) !== r.doc.contentHash);
+    for (const group of chunks(toSnapshot)) {
+      await tx.insert(snapshots).values(
+        group.map((r) => ({
           id: randomUUID(),
-          entityId,
+          entityId: r.entityId,
           capturedAt: nowDate,
-          contentHash: doc.contentHash,
-          payload: doc,
-          sourceUrl: doc.canonicalUrl ?? null,
-        });
-        snapshotsInserted += 1;
-      }
+          contentHash: r.doc.contentHash,
+          payload: r.doc,
+          sourceUrl: r.doc.canonicalUrl ?? null,
+        })),
+      );
     }
 
     return {
       itemsFetched: docs.length,
-      entitiesCreated,
-      entitiesUpdated,
-      snapshotsInserted,
-      entityIds,
+      entitiesCreated: newRows.length,
+      entitiesUpdated: updateRows.length,
+      snapshotsInserted: toSnapshot.length,
+      entityIds: resolved.map((r) => r.entityId),
+      changedEntityIds: [...new Set(toSnapshot.map((r) => r.entityId))],
     };
   });
 }

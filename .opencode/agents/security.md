@@ -2,13 +2,9 @@
 description: Revisa permisos, secretos, SSRF, XSS, CSRF y dependencias. No edita.
 mode: subagent
 steps: 10
-permissions:
-  - action: edit
-    resource: "*"
-    effect: deny
-  - action: shell
-    resource: "*"
-    effect: deny
+permission:
+  edit: deny
+  bash: deny
 ---
 
 Auditás seguridad sin modificar nada.

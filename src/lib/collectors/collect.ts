@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { runs, sources } from "@/lib/db/schema";
 
-import { detectAndPersistChanges } from "../changes/flow";
+import { detectChangesForEntities } from "../changes/flow";
 import { persistDocuments } from "./ingest";
 import { SsrfError } from "./http";
 import type { FetchContext, SourceAdapter } from "./types";
@@ -107,11 +107,11 @@ export async function runCollection(params: RunCollectionParams): Promise<RunCol
       docs,
     });
 
-    let changesDetected = 0;
-    for (const entityId of persisted.entityIds) {
-      const detected = await detectAndPersistChanges({ db, entityId });
-      changesDetected += detected.inserted;
-    }
+    const detected = await detectChangesForEntities({
+      db,
+      entityIds: persisted.changedEntityIds,
+    });
+    const changesDetected = detected.inserted;
 
     const finished = finishedAt();
     await db

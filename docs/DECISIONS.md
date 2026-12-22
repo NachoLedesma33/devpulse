@@ -38,7 +38,7 @@ Cada ADR: contexto, decisión, evidencia, consecuencias, condición de revisión
 
 ## ADR-003 — GitHub Actions como scheduler, intervalo inicial 30 min
 
-**Estado:** aceptada; intervalo sujeto a medición en Fase 8.
+**Estado:** aceptada; intervalo final cerrado en Fase 8 (30 min).
 
 **Contexto:** Vercel Hobby limita los Cron Jobs a **una vez por día** con precisión de ±59 min: no sirve para polling de 15 min. Además, Vercel **no reintenta** una invocación fallida.
 
@@ -57,11 +57,13 @@ Cada ADR: contexto, decisión, evidencia, consecuencias, condición de revisión
 | 30 min    | 1.440        |           | 720         | US$4,32      | 1.280 min                |
 | 60 min    | 720          |           | 360         | US$2,16      | 1.640 min                |
 
-Supuesto de 0,5 min por corrida: **a medir**, no asumido. Si una corrida tarda 1,5 min, el intervalo de 15 min consume ~4.320 min y rompe el presupuesto.
+Supuesto de 0,5 min por corrida: **medido en Fase 8**, ver abajo.
 
-**Consecuencias:** repo privado + intervalo de 30 min por defecto, con `timeout-minutes: 3` en el job. Si el repo se hace público, el costo desaparece y el intervalo puede bajar. Los workflows programados se desactivan tras 60 días de inactividad del repo: el mantenimiento diario debe detectar recolecciones vencidas y avisar. Cron de GitHub puede demorarse en horas pico: el sistema reconcilia por `last_success_at`, no por hora exacta.
+**Medición real (Fase 8, 2026-12-22):** repo **público** ⇒ runners estándar gratis e ilimitados, presupuesto de minutos no aplica. Antes de optimizar, la corrida programada `51110774175` (job `157830204790`) tardó ~7m24s en el paso `collect`: cuello de botella N+1 (~5.400 queries secuenciales a Turso remoto, una por entidad/documento en persistencia, detección de cambios, proyección de modelos/releases y retiro). Se batchificaron esas cinco rutas a consultas por lotes (`chunks` de 100–200), manteniendo semántica e idempotencia (308 tests unitarios en verde). Medición local post-optimización sobre SQLite en archivo (8 fuentes, ~800 ítems, fetch real): **3,4–9,9 s** pared incluyendo migración/seed en frío. Queda confirmar en GitHub Actions con la BD remota que la duración media baja de 60 s (gate F8); `timeout-minutes: 20` da holgura.
 
-**Revisión:** en Fase 8, con duración real medida, se elige el intervalo final y se documenta el número.
+**Consecuencias:** repo público + intervalo final **30 min** (sin costo de cómputo; 15 min no aporta y aumenta carga sobre fuentes y BD), `concurrency` para no solapar y `timeout-minutes: 20` en el job. Los workflows programados se desactivan tras 60 días de inactividad del repo: el mantenimiento diario detecta recolecciones vencidas y avisa. Cron de GitHub puede demorarse en horas pico: el sistema reconcilia por `last_success_at`, no por hora exacta.
+
+**Revisión:** si tras desplegar la optimización la duración media en Actions sigue ≥ 60 s, particionar la recolección por fuente en jobs paralelos antes de considerar un worker aparte.
 
 ---
 

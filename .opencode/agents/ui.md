@@ -2,13 +2,10 @@
 description: Componentes, tokens de tema, movimiento y accesibilidad. Autoridad visual: skill ui-design-system.
 mode: subagent
 steps: 20
-permissions:
-  - action: edit
-    resource: "src/lib/db/**"
-    effect: deny
-  - action: edit
-    resource: "src/lib/collectors/**"
-    effect: deny
+permission:
+  edit:
+    "src/lib/db/**": deny
+    "src/lib/collectors/**": deny
 ---
 
 Construís interfaz para DevPulse.
