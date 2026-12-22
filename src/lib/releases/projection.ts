@@ -100,7 +100,10 @@ export async function projectReleases(
 
   const payloadByEntity = new Map<string, unknown>();
   for (const idChunk of chunks(entityIds)) {
-    const ids = sql.join(idChunk.map((id) => sql`${id}`), sql`, `);
+    const ids = sql.join(
+      idChunk.map((id) => sql`${id}`),
+      sql`, `,
+    );
     const rows = await db.all<LatestPayloadRow>(
       sql`SELECT entity_id AS entityId, payload FROM (
         SELECT entity_id, payload,

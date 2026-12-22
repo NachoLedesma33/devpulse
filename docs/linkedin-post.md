@@ -13,6 +13,7 @@ El ecosistema de herramientas de IA cambia todos los días: precios que se mueve
 Por eso construí **DevPulse** — un radar que monitorea fuentes públicas (releases de GitHub, catálogos de modelos, feeds) cada 30 minutos y detecta cada cambio con fecha, nivel de importancia y enlace a la fuente. Sin ruido, sin noticias duplicadas: solo cambios verificables.
 
 Qué podés ver hoy:
+
 - Un feed con los últimos cambios del ecosistema, clasificados por severidad
 - Catálogo de modelos con precios y capacidades, con comparador lado a lado — ahora también OpenCode Zen y Go
 - Cambios del catálogo en un solo lugar: nuevos, deprecados, retirados y relanzados
@@ -42,6 +43,7 @@ Por eso construí **DevPulse**: un radar que monitorea fuentes públicas del eco
 Sin ruido. Sin duplicados. Solo cambios verificables.
 
 Qué podés ver hoy:
+
 - **Feed de cambios** clasificado por severidad: lo importante salta a la vista.
 - **Catálogo de modelos** con precios y capacidades, comparador lado a lado (incluye OpenRouter, OpenCode Zen y Go).
 - **Movimientos del catálogo** en un solo lugar: nuevos, deprecados, retirados y relanzados.
@@ -74,6 +76,7 @@ Ahí apareció la pregunta que originó **DevPulse**:
 Eso es DevPulse: un monitor open source que revisa fuentes públicas (releases de GitHub, catálogos de modelos y feeds) cada 30 minutos y registra cada cambio con fecha, severidad y link a la evidencia.
 
 Lo que ya podés hacer:
+
 - Ver un **feed de cambios** del ecosistema, ordenado por importancia.
 - Explorar un **catálogo de modelos** con precios y capacidades, y compararlos lado a lado.
 - Detectar **nuevos, deprecados, retirados y relanzados** sin revisar proveedor por proveedor.

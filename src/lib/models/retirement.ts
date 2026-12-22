@@ -126,9 +126,7 @@ export async function detectRetirements(
       .orderBy(asc(runs.startedAt));
     runTimesByJob.set(
       job,
-      finished
-        .map((run) => run.startedAt)
-        .filter((value): value is Date => value instanceof Date),
+      finished.map((run) => run.startedAt).filter((value): value is Date => value instanceof Date),
     );
   }
 
@@ -177,7 +175,10 @@ export async function detectRetirements(
   const retiredIds = retired.map((u) => u.entityId);
   const latestByEntity = new Map<string, LatestSnapshotRow>();
   for (const idChunk of chunks(retiredIds)) {
-    const ids = sql.join(idChunk.map((id) => sql`${id}`), sql`, `);
+    const ids = sql.join(
+      idChunk.map((id) => sql`${id}`),
+      sql`, `,
+    );
     const snaps = await db.all<LatestSnapshotRow>(
       sql`SELECT entity_id AS entityId, id, content_hash AS contentHash FROM (
         SELECT entity_id, id, content_hash,

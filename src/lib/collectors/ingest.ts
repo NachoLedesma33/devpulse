@@ -67,7 +67,11 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
     const existingByKey = new Map<string, string>();
     for (const keyChunk of chunks(externalKeys)) {
       const rows = await tx
-        .select({ id: entities.id, entityType: entities.entityType, externalKey: entities.externalKey })
+        .select({
+          id: entities.id,
+          entityType: entities.entityType,
+          externalKey: entities.externalKey,
+        })
         .from(entities)
         .where(
           and(
@@ -119,13 +123,21 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
           lastSeenAt: nowDate,
           canonicalUrl: sql`CASE ${entities.id} ${cases} ELSE ${entities.canonicalUrl} END`,
         })
-        .where(inArray(entities.id, group.map((r) => r.entityId)));
+        .where(
+          inArray(
+            entities.id,
+            group.map((r) => r.entityId),
+          ),
+        );
     }
 
     const allEntityIds = [...new Set(resolved.map((r) => r.entityId))];
     const latestByEntity = new Map<string, string>();
     for (const idChunk of chunks(allEntityIds)) {
-      const ids = sql.join(idChunk.map((id) => sql`${id}`), sql`, `);
+      const ids = sql.join(
+        idChunk.map((id) => sql`${id}`),
+        sql`, `,
+      );
       const rows = await tx.all<LatestSnapshotRow>(
         sql`SELECT entity_id AS entityId, content_hash AS contentHash FROM (
           SELECT entity_id, content_hash,
@@ -138,9 +150,7 @@ export async function persistDocuments(params: PersistParams): Promise<PersistRe
       }
     }
 
-    const toSnapshot = resolved.filter(
-      (r) => latestByEntity.get(r.entityId) !== r.doc.contentHash,
-    );
+    const toSnapshot = resolved.filter((r) => latestByEntity.get(r.entityId) !== r.doc.contentHash);
     for (const group of chunks(toSnapshot)) {
       await tx.insert(snapshots).values(
         group.map((r) => ({
